@@ -536,7 +536,8 @@
           "none": "Չկա",
           "externalScript": "Արտաքին սկրիպտ"
         },
-        "externalScriptPlaceholder": "/ուղի/դեպի/ձեր/script.sh"
+        "externalScriptPlaceholder": "/ուղի/դեպի/ձեր/script.sh",
+        "unicodeFallback": "Սեղմատախտակի պահուստային տարբերակ Unicode նիշերի համար"
       },
       "typingTool": {
         "title": "Մուտքագրման գործիք",
