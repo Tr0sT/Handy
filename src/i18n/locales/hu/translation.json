@@ -538,7 +538,8 @@
           "none": "Nincs",
           "externalScript": "Külső szkript"
         },
-        "externalScriptPlaceholder": "/path/to/your/script.sh"
+        "externalScriptPlaceholder": "/path/to/your/script.sh",
+        "unicodeFallback": "Vágólapos tartalék Unicode-karakterekhez"
       },
       "typingTool": {
         "title": "Gépelőeszköz",
