@@ -65,7 +65,7 @@ impl CaptureVad {
 pub type LevelCallback = Arc<dyn Fn(Vec<f32>) + Send + Sync + 'static>;
 /// Receives each 16 kHz mono frame that passes the recording's VAD policy, in
 /// order. Used to feed live streaming transcription as audio arrives.
-pub type AudioFrameCallback = Arc<dyn Fn(&[f32]) + Send + Sync + 'static>;
+pub type AudioFrameCallback = Arc<dyn Fn(&[f32], std::time::Instant) + Send + Sync + 'static>;
 
 /// What a finished recording hands back.
 pub struct CapturedAudio {
@@ -163,9 +163,14 @@ impl CaptureSink {
         }
     }
 
-    fn emit(samples: &mut Vec<f32>, on_audio: &AudioFrameCallback, frame: &[f32]) {
+    fn emit(
+        samples: &mut Vec<f32>,
+        on_audio: &AudioFrameCallback,
+        frame: &[f32],
+        at: std::time::Instant,
+    ) {
         samples.extend_from_slice(frame);
-        on_audio(frame);
+        on_audio(frame, at);
     }
 }
 
@@ -185,7 +190,7 @@ impl Sink for CaptureSink {
         }
 
         if self.policy == VadPolicy::Disabled {
-            Self::emit(&mut self.samples, &self.on_audio, real);
+            Self::emit(&mut self.samples, &self.on_audio, real, chunk.captured_at);
             return;
         }
 
@@ -197,7 +202,9 @@ impl Sink for CaptureSink {
             .push_frame(chunk.samples)
             .unwrap_or(VadFrame::Speech(chunk.samples))
         {
-            VadFrame::Speech(frame) => Self::emit(&mut self.samples, &self.on_audio, frame),
+            VadFrame::Speech(frame) => {
+                Self::emit(&mut self.samples, &self.on_audio, frame, chunk.captured_at)
+            }
             VadFrame::Noise => {}
         }
     }

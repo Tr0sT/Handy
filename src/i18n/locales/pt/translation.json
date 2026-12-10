@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automático",
           "pushToTalk": "Segurar",
-          "toggle": "Alternar"
+          "toggle": "Alternar",
+          "voiceInstructions": "Instruções de voz"
         },
         "descriptions": {
           "hold_or_toggle": "Segure para gravar ou toque para alternar",
           "push_to_talk": "Grava enquanto você mantém o atalho pressionado",
-          "toggle": "Toque no atalho para começar a gravar, toque novamente para parar"
+          "toggle": "Toque no atalho para começar a gravar, toque novamente para parar",
+          "voice_instructions": "Pressione para iniciar ou encerrar o ditado. Durante a gravação, mantenha o atalho pressionado para ditar uma alteração no trecho anterior. É necessário conectar uma conta Codex."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Cancelar transcrição",
       "transcribing": "Transcrevendo...",
       "transcriptionFailed": "A transcrição falhou. Você pode re-transcrever usando o ícone de tentar novamente.",
+      "removedByInstruction": "O texto foi removido por uma instrução de voz.",
       "notTranscribed": "Não transcrito. Você pode transcrevê-lo usando o ícone de tentar novamente.",
       "transcribeFile": "Transcrever arquivo",
       "mediaFiles": "Áudio e vídeo",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Limite de tempo de pressão",
-        "description": "Apenas no modo Automático: por quanto tempo (em milissegundos) o atalho precisa ficar pressionado para contar como segurar em vez de um toque. Diminua se a gravação continuar ativa após pressões curtas; aumente se toques intencionais forem tratados como segurar."
+        "description": "Apenas no modo Automático: por quanto tempo (em milissegundos) o atalho precisa ficar pressionado para contar como segurar em vez de um toque. Diminua se a gravação continuar ativa após pressões curtas; aumente se toques intencionais forem tratados como segurar.",
+        "voiceInstructionsDescription": "Tempo mínimo em milissegundos para manter o atalho pressionado e dar uma instrução de voz. Um toque mais curto encerra o ditado."
       },
       "reliablePaste": {
         "title": "Colagem confiável (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o Handy não consegue colar nele. Você pode copiar a transcrição do Histórico.",
     "postProcessFailedTitle": "Colado sem pós-processamento",
     "postProcessFailed": "O pós-processamento não terminou, então a transcrição foi colada como está.",
+    "voiceInstructionFailedTitle": "Alteração por voz não aplicada",
+    "voiceInstructionFailed": "Não foi possível aplicar a instrução de voz. O trecho foi mantido sem essa alteração.",
     "filePostProcessFailedTitle": "Transcrito sem pós-processamento",
     "filePostProcessFailed": "O pós-processamento não terminou, então a transcrição foi salva como está.",
     "fileTranscriptionFailedTitle": "Falha na transcrição do arquivo",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Transcrevendo...",
     "processing": "Processando...",
-    "loadingModel": "Carregando modelo..."
+    "loadingModel": "Carregando modelo...",
+    "instruction": "Instrução"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

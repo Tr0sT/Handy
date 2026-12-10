@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "自動",
           "pushToTalk": "長押し",
-          "toggle": "切り替え"
+          "toggle": "切り替え",
+          "voiceInstructions": "音声指示"
         },
         "descriptions": {
           "hold_or_toggle": "長押しで録音、タップで切り替え",
           "push_to_talk": "ショートカットを押している間だけ録音します",
-          "toggle": "ショートカットをタップすると録音を開始し、もう一度タップすると停止します"
+          "toggle": "ショートカットをタップすると録音を開始し、もう一度タップすると停止します",
+          "voice_instructions": "ショートカットを押して音声入力を開始または終了します。録音中に長押しすると、直前の部分の編集を音声で指示できます。Codex アカウントとの連携が必要です。"
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "文字起こしをキャンセル",
       "transcribing": "文字起こし中…",
       "transcriptionFailed": "文字起こしに失敗しました。リトライアイコンを使用して再文字起こしできます。",
+      "removedByInstruction": "音声指示によりテキストを削除しました。",
       "notTranscribed": "文字起こしされていません。リトライアイコンを使用して文字起こしできます。",
       "transcribeFile": "ファイルを文字起こし",
       "mediaFiles": "音声と動画",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "長押しのしきい値",
-        "description": "「自動」モードのみ: タップではなく長押しとみなすためにショートカットを押し続ける必要がある時間（ミリ秒）。短い長押しの後も録音が続いてしまう場合は下げ、意図したタップが長押しと判定される場合は上げてください。"
+        "description": "「自動」モードのみ: タップではなく長押しとみなすためにショートカットを押し続ける必要がある時間（ミリ秒）。短い長押しの後も録音が続いてしまう場合は下げ、意図したタップが長押しと判定される場合は上げてください。",
+        "voiceInstructionsDescription": "音声指示を入力するためにショートカットを長押しする最短時間（ミリ秒）。これより短く押すと音声入力が終了します。"
       },
       "reliablePaste": {
         "title": "確実な貼り付け(Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "アクティブなアプリが管理者として実行されているため、Handy は貼り付けできません。文字起こしは履歴からコピーできます。",
     "postProcessFailedTitle": "後処理なしで貼り付けました",
     "postProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま貼り付けました。",
+    "voiceInstructionFailedTitle": "音声による編集を適用できませんでした",
+    "voiceInstructionFailed": "音声指示を適用できなかったため、対象の部分は変更せずに保存しました。",
     "filePostProcessFailedTitle": "後処理なしで文字起こししました",
     "filePostProcessFailed": "後処理が完了しなかったため、文字起こしをそのまま保存しました。",
     "fileTranscriptionFailedTitle": "ファイルの文字起こしに失敗しました",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "文字起こし中…",
     "processing": "処理中…",
-    "loadingModel": "モデルを読み込み中…"
+    "loadingModel": "モデルを読み込み中…",
+    "instruction": "指示"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

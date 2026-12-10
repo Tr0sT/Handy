@@ -160,6 +160,36 @@
   width: var(--ov-work-w);
 }
 
+/* A voice instruction is still recording: keep the waveform, and add a text
+   label and a distinct border so this phase does not depend on color alone. */
+.scard.cinstruction {
+  border-color: var(--color-plum);
+}
+.scard.cinstruction:not(.open) {
+  width: var(--ov-work-w);
+}
+.sinstruction {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.sinstruction .swave {
+  gap: 2px;
+  padding-right: 0;
+}
+.sinstruction .swave i {
+  width: 2px;
+}
+.sinstruction-label {
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Notice: badge and title, in the pill and the Live panel. */
 .scard.cnotice {
   cursor: pointer;

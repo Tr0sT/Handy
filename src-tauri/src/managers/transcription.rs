@@ -12,7 +12,7 @@ use crate::language_detection::speech::speech_head;
 use crate::language_detection::{
     IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
 };
-use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
+use crate::managers::audio::create_smoothed_detector;
 use crate::managers::model::{ModelManager, CODEX_LOCAL_MODEL_ID};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::overlay;
@@ -324,18 +324,16 @@ impl TranscriptionManager {
                     let timeout = settings.model_unload_timeout;
 
                     // Skip Immediately — that variant is handled by
-                    // maybe_unload_immediately() after each transcription.
+                    // maybe_unload_immediately() when the session ends.
                     // Treating it as 0s here would unload the model mid-recording.
                     if timeout == ModelUnloadTimeout::Immediately {
                         continue;
                     }
 
-                    // While recording or transcribing a file, keep the idle
-                    // timer fresh so the model is never unloaded mid-session.
-                    let is_recording = app_handle_cloned
-                        .try_state::<Arc<AudioRecordingManager>>()
-                        .is_some_and(|a| a.is_recording());
-                    if is_recording || manager_cloned.job_active() {
+                    // An edit can outlive the microphone while more local segments are queued.
+                    if crate::tray::dictation_in_progress(&app_handle_cloned)
+                        || manager_cloned.job_active()
+                    {
                         manager_cloned.touch_activity();
                         continue;
                     }
@@ -1106,7 +1104,7 @@ impl TranscriptionManager {
     }
 
     /// The final text of one transcription, from its live result or else a
-    /// batch run of `audio`. Every transcription finishes here.
+    /// batch run of `audio`. The caller owns unloading: a clip can be one of several in a session.
     fn complete(
         &self,
         started: Instant,
@@ -1124,7 +1122,6 @@ impl TranscriptionManager {
         debug!("Audio vector length: {}", audio_len);
         if audio.is_empty() {
             debug!("Empty audio vector");
-            self.maybe_unload_immediately("empty audio");
             return Ok(Transcription {
                 text: String::new(),
                 language: None,
@@ -1165,8 +1162,6 @@ impl TranscriptionManager {
                 crate::utils::redact_text(&final_result)
             );
         }
-
-        self.maybe_unload_immediately("transcription");
 
         Ok(Transcription {
             text: final_result,

@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automatico",
           "pushToTalk": "Tieni premuto",
-          "toggle": "Alterna"
+          "toggle": "Alterna",
+          "voiceInstructions": "Istruzioni vocali"
         },
         "descriptions": {
           "hold_or_toggle": "Tieni premuto per registrare o tocca per alternare",
           "push_to_talk": "Registra finché tieni premuta la scorciatoia",
-          "toggle": "Tocca la scorciatoia per avviare la registrazione, tocca di nuovo per fermarla"
+          "toggle": "Tocca la scorciatoia per avviare la registrazione, tocca di nuovo per fermarla",
+          "voice_instructions": "Premi per iniziare o terminare la dettatura. Durante la registrazione, tieni premuta la scorciatoia per dettare una modifica al passaggio precedente. Richiede un account Codex collegato."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Annulla trascrizione",
       "transcribing": "Trascrizione in corso...",
       "transcriptionFailed": "Trascrizione fallita. Puoi ri-trascrivere usando l'icona di ripetizione.",
+      "removedByInstruction": "Il testo è stato rimosso con un’istruzione vocale.",
       "notTranscribed": "Non trascritto. Puoi trascriverlo usando l'icona di ripetizione.",
       "transcribeFile": "Trascrivi file",
       "mediaFiles": "Audio e video",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Soglia di pressione prolungata",
-        "description": "Solo in modalità Automatico: per quanto tempo (in millisecondi) la scorciatoia deve restare premuta per contare come pressione prolungata invece di un tocco. Riduci se la registrazione resta attiva dopo pressioni brevi; aumenta se i tocchi intenzionali vengono interpretati come pressioni prolungate."
+        "description": "Solo in modalità Automatico: per quanto tempo (in millisecondi) la scorciatoia deve restare premuta per contare come pressione prolungata invece di un tocco. Riduci se la registrazione resta attiva dopo pressioni brevi; aumenta se i tocchi intenzionali vengono interpretati come pressioni prolungate.",
+        "voiceInstructionsDescription": "Tempo minimo in millisecondi per cui tenere premuta la scorciatoia per dettare un’istruzione. Una pressione più breve termina la dettatura."
       },
       "reliablePaste": {
         "title": "Incolla affidabile (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi Handy non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
     "postProcessFailedTitle": "Incollato senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
+    "voiceInstructionFailedTitle": "Modifica vocale non applicata",
+    "voiceInstructionFailed": "Non è stato possibile applicare l’istruzione vocale. Il passaggio è stato conservato senza questa modifica.",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Trascrizione...",
     "processing": "Elaborazione...",
-    "loadingModel": "Caricamento del modello..."
+    "loadingModel": "Caricamento del modello...",
+    "instruction": "Istruzione"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

@@ -7,15 +7,18 @@ use crate::managers::history::HistoryManager;
 use crate::managers::model::{ModelManager, CODEX_LOCAL_MODEL_ID};
 use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTraits};
 use crate::managers::transcription::StreamWorkKind;
-use crate::managers::transcription::{Transcription, TranscriptionManager};
+use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
-use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::settings::{
+    get_settings, AppSettings, OverlayStyle, ShortcutActivation, APPLE_INTELLIGENCE_PROVIDER_ID,
+};
 use crate::shortcut;
 use crate::transcription_pipeline::{complete_unless_cancelled, persist_then_transcribe};
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::utils::{
     self, show_processing_overlay, show_recording_overlay, show_transcribing_overlay,
 };
+use crate::voice_instructions::VoiceOutput;
 use crate::TranscriptionCoordinator;
 use log::{debug, error, warn};
 use once_cell::sync::Lazy;
@@ -116,6 +119,12 @@ struct FinishGuard {
 }
 impl Drop for FinishGuard {
     fn drop(&mut self) {
+        // Also dispose of a segmented take if capture/persistence failed before
+        // it could be handed to the normal completion pipeline.
+        self.app
+            .state::<Arc<AudioRecordingManager>>()
+            .voice_instructions()
+            .cancel();
         self.transcription
             .maybe_unload_immediately("transcription session");
         shortcut::unregister_cancel_shortcut(&self.app);
@@ -142,6 +151,30 @@ pub trait ShortcutAction: Send + Sync {
 // Transcribe Action
 struct TranscribeAction {
     post_process: bool,
+}
+
+/// A provisional second press is the audio boundary even before it has been
+/// classified as a hold. A short stop tap discards the tentative command audio.
+pub(crate) fn begin_voice_instruction(app: &AppHandle, at: Instant) {
+    if app
+        .state::<Arc<AudioRecordingManager>>()
+        .voice_instructions()
+        .set_instruction(at, true)
+    {
+        let _ = app.emit("voice-instruction-state", true);
+    }
+}
+
+/// The original key-up timestamp excludes speech captured during release grace
+/// from the command and keeps it as the beginning of the next dictated fragment.
+pub(crate) fn finish_voice_instruction(app: &AppHandle, at: Instant) {
+    if app
+        .state::<Arc<AudioRecordingManager>>()
+        .voice_instructions()
+        .set_instruction(at, false)
+    {
+        let _ = app.emit("voice-instruction-state", false);
+    }
 }
 
 /// Field name for structured output JSON schema
@@ -517,7 +550,10 @@ impl ShortcutAction for TranscribeAction {
         // Load ASR model and VAD model in parallel
         let kickoff_started = Instant::now();
         // An empty selection has nothing to load; the check below says so.
-        let selected_model = get_settings(app).selected_model;
+        let settings = get_settings(app);
+        let selected_model = settings.selected_model.clone();
+        let voice_instructions =
+            settings.shortcut_activation == ShortcutActivation::VoiceInstructions;
         let load_started = !selected_model.is_empty() && tm.initiate_model_load(true);
         let rm_clone = Arc::clone(&rm);
         std::thread::spawn(move || {
@@ -556,7 +592,6 @@ impl ShortcutAction for TranscribeAction {
 
         // Get the microphone mode to determine audio feedback timing
         let plan_started = Instant::now();
-        let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
 
         let selected_model_info = app
@@ -566,11 +601,14 @@ impl ShortcutAction for TranscribeAction {
         // Use the app-facing model capability as the single pre-recording source
         // for live streaming decisions. Unknown support is represented as false
         // until the model registry is updated by discovery or runtime load.
-        let model_supports_streaming = selected_model_info
-            .as_ref()
-            .map(|m| m.supports_streaming)
-            .unwrap_or(false);
-        let vad_policy = if !settings.vad_enabled {
+        let model_supports_streaming = !voice_instructions
+            && selected_model_info
+                .as_ref()
+                .map(|m| m.supports_streaming)
+                .unwrap_or(false);
+        // Delayed VAD prefill must not move spoken instructions across keyboard
+        // boundaries. This mode segments the unfiltered 16 kHz stream instead.
+        let vad_policy = if voice_instructions || !settings.vad_enabled {
             VadPolicy::Disabled
         } else if model_supports_streaming {
             VadPolicy::Streaming
@@ -584,7 +622,9 @@ impl ShortcutAction for TranscribeAction {
             streaming: model_supports_streaming,
             long_form: false,
         };
-        if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
+        if !voice_instructions
+            && live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None
+        {
             tm.start_stream();
         }
         let plan_elapsed = plan_started.elapsed();
@@ -611,6 +651,9 @@ impl ShortcutAction for TranscribeAction {
 
         let mut recording_error: Option<anyhow::Error> = None;
         let recording_start_time = Instant::now();
+        if voice_instructions {
+            rm.voice_instructions().start(app, selected_model);
+        }
         match rm.try_start_recording(&binding_id, vad_policy) {
             Ok(readiness) => {
                 debug!(
@@ -674,6 +717,7 @@ impl ShortcutAction for TranscribeAction {
             // Starting failed (for example due to blocked microphone permissions).
             // Revert UI state so we don't stay stuck in the recording overlay.
             tm.cancel_stream();
+            rm.voice_instructions().cancel();
             set_tray_state(app, TrayIconState::Idle);
             if let Some(err) = recording_error {
                 notices::raise(
@@ -694,6 +738,7 @@ impl ShortcutAction for TranscribeAction {
         let ah = app.clone();
         let stop_time = Instant::now();
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
+        let voice_instructions = rm.voice_instructions().is_active();
         // Invalidate synchronously, before scheduling the blocking stop, so a
         // slow microphone cannot play its ready chime after Stop was requested.
         rm.invalidate_recording_readiness();
@@ -768,15 +813,39 @@ impl ShortcutAction for TranscribeAction {
                 return;
             }
 
+            let voice_output = rm.voice_instructions().finish();
+            // Cancel can take the segmented capture between the generation
+            // check above and finish(). Never fall back to transcribing the
+            // full microphone take, which contains spoken commands.
+            if voice_instructions && voice_output.is_none() {
+                return;
+            }
+            // The raw take contains command speech. Neither History audio nor
+            // its Retry path may receive it; keep only the dictated intervals.
+            let samples = voice_output
+                .as_ref()
+                .map(|voice| voice.samples.clone())
+                .unwrap_or(samples);
             let sample_count = samples.len();
+            if samples.is_empty() {
+                guard.preserve_overlay = input_silent;
+                finish_without_text(&ah, input_silent, 0, stop_time);
+                return;
+            }
 
             // Persist audio before calling either provider. Publish the History
             // entry for *every* settled outcome, including error/cancellation,
             // before polishing. Pending requests should not look like failures.
-            let persisted = persist_then_transcribe(hm.save_recording(samples.clone()), || {
-                tm.transcribe_audio(samples, &model_id, true, || {
-                    rm.was_cancelled_since(cancel_generation)
-                })
+            let persisted = persist_then_transcribe(hm.save_recording(samples.clone()), || async {
+                match voice_output {
+                    Some(voice) => voice.complete().await,
+                    None => tm
+                        .transcribe_audio(samples, &model_id, true, || {
+                            rm.was_cancelled_since(cancel_generation)
+                        })
+                        .await
+                        .map(|text| text.map(VoiceOutput::plain)),
+                }
             })
             .await;
             let (file_name, result) = match persisted {
@@ -806,9 +875,24 @@ impl ShortcutAction for TranscribeAction {
                 .as_ref()
                 .ok()
                 .and_then(|text| text.as_ref())
-                .cloned()
+                .map(|output| output.raw_text.clone())
                 .unwrap_or_default();
-            let entry = match hm.save_entry(file_name, raw_text, post_process, None, None, None) {
+            // Store an intentional deletion as Some("") too: the original is
+            // still recoverable without presenting it as the requested result.
+            let voice_edited_text = result.as_ref().ok().and_then(|output| {
+                output
+                    .as_ref()
+                    .filter(|output| output.edited)
+                    .map(|output| output.text.clone())
+            });
+            let entry = match hm.save_entry(
+                file_name,
+                raw_text,
+                post_process,
+                voice_edited_text,
+                None,
+                None,
+            ) {
                 Ok(entry) => Some(entry),
                 Err(e) => {
                     // The verified WAV is still present for manual recovery.
@@ -853,9 +937,16 @@ impl ShortcutAction for TranscribeAction {
             if rm.was_cancelled_since(cancel_generation) {
                 return;
             }
-            if is_blank_transcription(&transcription) {
+            if is_blank_transcription(&transcription.text) {
                 guard.preserve_overlay = input_silent;
                 finish_without_text(&ah, input_silent, sample_count, stop_time);
+                if transcription.edit_failed {
+                    guard.preserve_overlay = true;
+                    notices::raise(
+                        &ah,
+                        Notice::new(NoticeCode::VoiceInstructionFailed, NoticeSource::Dictation),
+                    );
+                }
                 return;
             }
             if post_process {
@@ -865,8 +956,8 @@ impl ShortcutAction for TranscribeAction {
                     show_processing_overlay(&ah);
                 }
             }
-            let Some(processed) = complete_unless_cancelled(
-                process_transcription_output(&ah, &transcription, post_process),
+            let Some(mut processed) = complete_unless_cancelled(
+                process_transcription_output(&ah, &transcription.text, post_process),
                 || rm.was_cancelled_since(cancel_generation),
             )
             .await
@@ -876,10 +967,13 @@ impl ShortcutAction for TranscribeAction {
             if rm.was_cancelled_since(cancel_generation) {
                 return;
             }
+            if transcription.edited && processed.post_processed_text.is_none() {
+                processed.post_processed_text = Some(processed.final_text.clone());
+            }
             if let Some(entry) = entry {
                 if let Err(e) = hm.update_transcription(
                     entry.id,
-                    transcription,
+                    transcription.raw_text,
                     processed.post_processed_text,
                     processed.post_process_prompt,
                     None,
@@ -904,13 +998,14 @@ impl ShortcutAction for TranscribeAction {
             }
 
             let paste_app = ah.clone();
+            let voice_edit_failed = transcription.edit_failed;
             let post_process_failed = processed.post_process_failed;
             let session = RECORDING_SESSION.load(Ordering::SeqCst);
             if let Err(e) = ah.run_on_main_thread(move || {
                 // Do not notify ProcessingFinished until this queued paste and
                 // UI cleanup finish. Otherwise an old callback can paste into or
                 // reset the overlay/tray of the next recording.
-                let _guard = guard;
+                let mut guard = guard;
                 if rm.was_cancelled_since(cancel_generation) {
                     return;
                 }
@@ -919,7 +1014,16 @@ impl ShortcutAction for TranscribeAction {
                         // A later recording must not lose its own error notice.
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
                             notices::clear(&paste_app, NoticeSource::Dictation);
-                            if post_process_failed {
+                            guard.preserve_overlay = voice_edit_failed || post_process_failed;
+                            if voice_edit_failed {
+                                notices::raise(
+                                    &paste_app,
+                                    Notice::new(
+                                        NoticeCode::VoiceInstructionFailed,
+                                        NoticeSource::Dictation,
+                                    ),
+                                );
+                            } else if post_process_failed {
                                 notices::raise(
                                     &paste_app,
                                     Notice::new(
@@ -935,6 +1039,7 @@ impl ShortcutAction for TranscribeAction {
                         let notice =
                             Notice::new(NoticeCode::PasteBlockedElevated, NoticeSource::Dictation);
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
+                            guard.preserve_overlay = true;
                             notices::raise(&paste_app, notice);
                         } else {
                             notices::raise_without_overlay(&paste_app, notice);
@@ -947,6 +1052,7 @@ impl ShortcutAction for TranscribeAction {
                         let notice = Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation)
                             .with_detail(e.to_string());
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
+                            guard.preserve_overlay = true;
                             notices::raise(&paste_app, notice);
                         } else {
                             notices::raise_without_overlay(&paste_app, notice);

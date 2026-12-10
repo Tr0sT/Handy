@@ -9,8 +9,8 @@ interface HoldThresholdProps {
 }
 
 /**
- * Hold-or-toggle only: how long the transcribe key must be held before the
- * press counts as push-to-talk instead of a tap.
+ * How long a shortcut press must last to count as a hold in Auto or Voice
+ * Instructions mode.
  */
 export const HoldThreshold: React.FC<HoldThresholdProps> = ({
   descriptionMode = "tooltip",
@@ -29,7 +29,11 @@ export const HoldThreshold: React.FC<HoldThresholdProps> = ({
       max={1000}
       step={50}
       label={t("settings.debug.holdThreshold.title")}
-      description={t("settings.debug.holdThreshold.description")}
+      description={t(
+        settings?.shortcut_activation === "voice_instructions"
+          ? "settings.debug.holdThreshold.voiceInstructionsDescription"
+          : "settings.debug.holdThreshold.description",
+      )}
       descriptionMode={descriptionMode}
       grouped={grouped}
       formatValue={(v) => `${v}ms`}

@@ -1,3 +1,8 @@
+[workspace]
+members = ["vendor/handy-recorder"]
+default-members = ["."]
+resolver = "2"
+
 [package]
 name = "handy"
 version = "0.10.2"
@@ -66,7 +71,8 @@ symphonia = { version = "0.5.5", features = ["aac", "alac", "isomp4", "mp3", "ai
 symphonia-adapter-libopus = "0.2.9"
 # Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
 rubato = "5"
-handy-recorder = "0.1.1"
+# Local 0.1.1 carries device capture timestamps through resampling.
+handy-recorder = { path = "vendor/handy-recorder" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "multipart", "rustls-tls", "gzip", "brotli", "deflate"] }
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }

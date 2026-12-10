@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "自動",
           "pushToTalk": "按住",
-          "toggle": "切換"
+          "toggle": "切換",
+          "voiceInstructions": "語音指令"
         },
         "descriptions": {
           "hold_or_toggle": "按住錄音，或輕按切換",
           "push_to_talk": "按住快捷鍵期間錄音",
-          "toggle": "輕按快捷鍵開始錄音，再次輕按停止"
+          "toggle": "輕按快捷鍵開始錄音，再次輕按停止",
+          "voice_instructions": "按一下快捷鍵即可開始或結束聽寫。錄音時按住快捷鍵，即可說出要如何修改上一段內容。需要連結 Codex 帳戶。"
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "取消轉錄",
       "transcribing": "轉錄中...",
       "transcriptionFailed": "轉錄失敗。您可以使用重試圖示重新轉錄。",
+      "removedByInstruction": "已依語音指令移除文字。",
       "notTranscribed": "尚未轉錄。您可以使用重試圖示進行轉錄。",
       "transcribeFile": "轉錄檔案",
       "mediaFiles": "音訊和影片",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "長按判定時長",
-        "description": "僅適用於「自動」模式：快捷鍵需要按住多久（毫秒）才算作按住而不是輕按。如果短暫按住後錄音仍持續，請調低；如果刻意的輕按被視為按住，請調高。"
+        "description": "僅適用於「自動」模式：快捷鍵需要按住多久（毫秒）才算作按住而不是輕按。如果短暫按住後錄音仍持續，請調低；如果刻意的輕按被視為按住，請調高。",
+        "voiceInstructionsDescription": "輸入語音指令時，必須按住快捷鍵的最短時間（毫秒）。按住時間較短會結束聽寫。"
       },
       "reliablePaste": {
         "title": "可靠貼上（Beta）",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 Handy 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
     "postProcessFailedTitle": "已貼上，未經後處理",
     "postProcessFailed": "後處理未完成，因此按原樣貼上轉錄內容。",
+    "voiceInstructionFailedTitle": "未套用語音修改",
+    "voiceInstructionFailed": "無法執行語音指令，該段內容已保留，未套用這項修改。",
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
-    "loadingModel": "正在載入模型..."
+    "loadingModel": "正在載入模型...",
+    "instruction": "指令"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

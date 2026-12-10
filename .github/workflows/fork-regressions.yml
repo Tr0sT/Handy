@@ -75,6 +75,7 @@ jobs:
       - name: Native Rust regression suite
         run: |
           set -euo pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml --locked -p handy-recorder --lib 2>&1 | tee /tmp/handy-regressions/recorder-tests.log
           xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml --locked --lib 2>&1 | tee /tmp/handy-regressions/tests.log
       - uses: actions/upload-artifact@v4
         if: always()

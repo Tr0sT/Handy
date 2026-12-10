@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automàtic",
           "pushToTalk": "Mantén premuda",
-          "toggle": "Commuta"
+          "toggle": "Commuta",
+          "voiceInstructions": "Instruccions de veu"
         },
         "descriptions": {
           "hold_or_toggle": "Manteniu-la premuda per enregistrar o feu una pulsació breu per iniciar o aturar l'enregistrament",
           "push_to_talk": "Enregistreu mentre manteniu premuda la drecera",
-          "toggle": "Premeu la drecera per iniciar l'enregistrament i torneu-la a prémer per aturar-lo"
+          "toggle": "Premeu la drecera per iniciar l'enregistrament i torneu-la a prémer per aturar-lo",
+          "voice_instructions": "Prem la drecera per iniciar o acabar el dictat. Durant la gravació, mantén-la premuda per dictar un canvi al fragment anterior. Cal un compte de Codex connectat."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Cancel·la la transcripció",
       "transcribing": "S'està transcrivint...",
       "transcriptionFailed": "La transcripció ha fallat. Podeu tornar a transcriure amb la icona de reintent.",
+      "removedByInstruction": "Una instrucció de veu ha suprimit el text.",
       "notTranscribed": "No s'ha transcrit. Podeu transcriure-ho amb la icona de reintent.",
       "transcribeFile": "Transcriu un fitxer",
       "mediaFiles": "Àudio i vídeo",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Llindar de pulsació llarga",
-        "description": "Només en mode automàtic: temps (en mil·lisegons) que cal mantenir premuda la drecera perquè es consideri una pulsació llarga en lloc d'una de breu. Reduïu-lo si les pulsacions llargues curtes deixen l'enregistrament actiu; augmenteu-lo si les pulsacions breus intencionades es tracten com a llargues."
+        "description": "Només en mode automàtic: temps (en mil·lisegons) que cal mantenir premuda la drecera perquè es consideri una pulsació llarga en lloc d'una de breu. Reduïu-lo si les pulsacions llargues curtes deixen l'enregistrament actiu; augmenteu-lo si les pulsacions breus intencionades es tracten com a llargues.",
+        "voiceInstructionsDescription": "Temps mínim en mil·lisegons que cal mantenir premuda la drecera per dictar una instrucció. Una pulsació més curta acaba el dictat."
       },
       "reliablePaste": {
         "title": "Enganxament fiable (beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que Handy no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
     "postProcessFailedTitle": "Enganxat sense postprocessament",
     "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha enganxat tal qual.",
+    "voiceInstructionFailedTitle": "No s’ha aplicat el canvi de veu",
+    "voiceInstructionFailed": "No s’ha pogut aplicar la instrucció de veu. S’ha conservat el fragment sense aquest canvi.",
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
     "filePostProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha desat tal qual.",
     "fileTranscriptionFailedTitle": "La transcripció del fitxer ha fallat",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "S'està transcrivint...",
     "processing": "S'està processant...",
-    "loadingModel": "S'està carregant el model..."
+    "loadingModel": "S'està carregant el model...",
+    "instruction": "Instrucció"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

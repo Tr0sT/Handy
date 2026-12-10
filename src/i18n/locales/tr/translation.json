@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Otomatik",
           "pushToTalk": "Basılı tut",
-          "toggle": "Aç/Kapat"
+          "toggle": "Aç/Kapat",
+          "voiceInstructions": "Sesli talimatlar"
         },
         "descriptions": {
           "hold_or_toggle": "Kaydetmek için basılı tutun veya açıp kapatmak için dokunun",
           "push_to_talk": "Kısayolu basılı tuttuğunuz sürece kaydeder",
-          "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun"
+          "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun",
+          "voice_instructions": "Dikteye başlamak veya dikteyi bitirmek için kısayola basın. Kayıt sırasında önceki bölüme yönelik bir düzenleme söylemek için kısayolu basılı tutun. Bağlı bir Codex hesabı gerekir."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Transkripsiyonu iptal et",
       "transcribing": "Transkribe ediliyor...",
       "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar transkribe edebilirsiniz.",
+      "removedByInstruction": "Metin sesli talimatla kaldırıldı.",
       "notTranscribed": "Transkribe edilmedi. Yeniden deneme simgesini kullanarak transkribe edebilirsiniz.",
       "transcribeFile": "Dosyayı Yazıya Dök",
       "mediaFiles": "Ses ve video",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Basılı tutma eşiği",
-        "description": "Yalnızca Otomatik modda: kısayolun dokunma yerine basılı tutma sayılması için ne kadar süre (milisaniye) basılı tutulması gerektiği. Kısa basılı tutmalardan sonra kayıt açık kalmaya devam ediyorsa azaltın; bilinçli dokunmalar basılı tutma olarak algılanıyorsa artırın."
+        "description": "Yalnızca Otomatik modda: kısayolun dokunma yerine basılı tutma sayılması için ne kadar süre (milisaniye) basılı tutulması gerektiği. Kısa basılı tutmalardan sonra kayıt açık kalmaya devam ediyorsa azaltın; bilinçli dokunmalar basılı tutma olarak algılanıyorsa artırın.",
+        "voiceInstructionsDescription": "Sesli talimat vermek için kısayolun basılı tutulması gereken en kısa süre (milisaniye). Daha kısa basıldığında dikte biter."
       },
       "reliablePaste": {
         "title": "Güvenilir Yapıştırma (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden Handy içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
     "postProcessFailedTitle": "Son işlem olmadan yapıştırıldı",
     "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi yapıştırıldı.",
+    "voiceInstructionFailedTitle": "Sesli düzenleme uygulanmadı",
+    "voiceInstructionFailed": "Sesli talimat uygulanamadı. Bölüm bu değişiklik yapılmadan korundu.",
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
     "filePostProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaydedildi.",
     "fileTranscriptionFailedTitle": "Dosya transkripsiyonu başarısız oldu",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
     "processing": "İşleniyor...",
-    "loadingModel": "Model yükleniyor..."
+    "loadingModel": "Model yükleniyor...",
+    "instruction": "Talimat"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

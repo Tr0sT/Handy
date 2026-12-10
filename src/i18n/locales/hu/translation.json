@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automatikus",
           "pushToTalk": "Nyomva tartás",
-          "toggle": "Koppintás"
+          "toggle": "Koppintás",
+          "voiceInstructions": "Hangutasítások"
         },
         "descriptions": {
           "hold_or_toggle": "Tartsd nyomva a felvételhez, vagy koppints az indításhoz és a leállításhoz",
           "push_to_talk": "Addig rögzít, amíg nyomva tartod a billentyűparancsot",
-          "toggle": "Koppints a billentyűparancsra a felvétel indításához, és újra a leállításához"
+          "toggle": "Koppints a billentyűparancsra a felvétel indításához, és újra a leállításához",
+          "voice_instructions": "Rövid lenyomással indítható vagy fejezhető be a diktálás. Felvétel közben tartsa lenyomva a billentyűkombinációt, és diktálja be az előző rész módosítását. Csatlakoztatott Codex-fiók szükséges."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Átírás megszakítása",
       "transcribing": "Átírás...",
       "transcriptionFailed": "Az átírás sikertelen. Az újrapróbálás ikonnal átírhatod újra.",
+      "removedByInstruction": "A szöveget hangutasítás törölte.",
       "notTranscribed": "Nincs átírva. Az újrapróbálás ikonnal átírhatod.",
       "transcribeFile": "Fájl átírása",
       "mediaFiles": "Hang és videó",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Nyomva tartás küszöbe",
-        "description": "Csak Automatikus módban: mennyi ideig (ezredmásodpercben) kell nyomva tartani a billentyűparancsot, hogy koppintás helyett nyomva tartásnak számítson. Csökkentsd, ha a rövid nyomva tartások bekapcsolva hagyják a felvételt; növeld, ha a szándékos koppintásokat nyomva tartásnak veszi."
+        "description": "Csak Automatikus módban: mennyi ideig (ezredmásodpercben) kell nyomva tartani a billentyűparancsot, hogy koppintás helyett nyomva tartásnak számítson. Csökkentsd, ha a rövid nyomva tartások bekapcsolva hagyják a felvételt; növeld, ha a szándékos koppintásokat nyomva tartásnak veszi.",
+        "voiceInstructionsDescription": "A billentyűkombináció lenyomásának minimális ideje ezredmásodpercben a hangutasítás megadásához. Rövidebb lenyomás befejezi a diktálást."
       },
       "reliablePaste": {
         "title": "Megbízható beillesztés (béta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "Az aktív alkalmazás rendszergazdaként fut, ezért a Handy nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatod ki.",
     "postProcessFailedTitle": "Beillesztve utófeldolgozás nélkül",
     "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett beillesztve.",
+    "voiceInstructionFailedTitle": "A kért módosítás nem történt meg",
+    "voiceInstructionFailed": "A hangutasítást nem sikerült végrehajtani. A részlet megmaradt e módosítás nélkül.",
     "filePostProcessFailedTitle": "Átírva utófeldolgozás nélkül",
     "filePostProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az eredeti átirat lett mentve.",
     "fileTranscriptionFailedTitle": "A fájl átírása sikertelen",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Átírás...",
     "processing": "Feldolgozás...",
-    "loadingModel": "Modell betöltése..."
+    "loadingModel": "Modell betöltése...",
+    "instruction": "Utasítás"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 billentyűparancsot blokkolhat",

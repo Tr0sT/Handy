@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automatisch",
           "pushToTalk": "Vasthouden",
-          "toggle": "Schakelen"
+          "toggle": "Schakelen",
+          "voiceInstructions": "Spraakinstructies"
         },
         "descriptions": {
           "hold_or_toggle": "Houd ingedrukt om op te nemen of tik om te schakelen",
           "push_to_talk": "Neemt op zolang je de sneltoets ingedrukt houdt",
-          "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen"
+          "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen",
+          "voice_instructions": "Druk kort om het dicteren te starten of te beëindigen. Houd de sneltoets tijdens de opname ingedrukt om een wijziging in het vorige fragment te dicteren. Een gekoppeld Codex-account is vereist."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Transcriptie annuleren",
       "transcribing": "Transcriberen...",
       "transcriptionFailed": "Transcriptie mislukt. Je kunt het opnieuw proberen via het herlaad-pictogram.",
+      "removedByInstruction": "De tekst is met een spraakinstructie verwijderd.",
       "notTranscribed": "Niet getranscribeerd. Je kunt het transcriberen via het herlaad-pictogram.",
       "transcribeFile": "Bestand transcriberen",
       "mediaFiles": "Audio en video",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Vasthouddrempel",
-        "description": "Alleen in de modus Automatisch: hoe lang (in milliseconden) de sneltoets ingedrukt moet blijven om als vasthouden te tellen in plaats van als tik. Verlaag dit als de opname na kort vasthouden blijft doorlopen; verhoog het als bewuste tikken als vasthouden worden gezien."
+        "description": "Alleen in de modus Automatisch: hoe lang (in milliseconden) de sneltoets ingedrukt moet blijven om als vasthouden te tellen in plaats van als tik. Verlaag dit als de opname na kort vasthouden blijft doorlopen; verhoog het als bewuste tikken als vasthouden worden gezien.",
+        "voiceInstructionsDescription": "Minimale tijd in milliseconden dat je de sneltoets ingedrukt moet houden voor een spraakinstructie. Korter drukken beëindigt het dicteren."
       },
       "reliablePaste": {
         "title": "Betrouwbaar plakken (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus Handy kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
     "postProcessFailedTitle": "Geplakt zonder naverwerking",
     "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd geplakt.",
+    "voiceInstructionFailedTitle": "Gesproken wijziging niet toegepast",
+    "voiceInstructionFailed": "De spraakinstructie kon niet worden uitgevoerd. Het fragment is zonder deze wijziging behouden.",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
     "filePostProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd opgeslagen.",
     "fileTranscriptionFailedTitle": "Transcriptie van bestand mislukt",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Transcriberen...",
     "processing": "Verwerken...",
-    "loadingModel": "Model laden..."
+    "loadingModel": "Model laden...",
+    "instruction": "Instructie"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

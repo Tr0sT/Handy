@@ -32,6 +32,52 @@ The process is entirely local:
 
 ## Quick Start
 
+### Voice instructions (this fork)
+
+Select **General → Shortcut Behavior → Voice Instructions** to edit individual fragments while dictating. Connect your Codex account under **Models → Codex Local**; the selected speech model transcribes the audio, and Codex applies your spoken edits using the same account. This mode uses the network and does not require a separate API key.
+
+With a shortcut such as `Ctrl+Space`:
+
+1. Tap to start recording and dictate your text.
+2. Press and hold to record an instruction for the preceding fragment, such as “make this shorter” or “translate it into English.” The overlay shows **Instruction**, and Handy starts transcribing the preceding fragment while you speak.
+3. Release to apply the instruction and continue dictating the next fragment. Repeat as needed.
+4. Tap again to finish. Handy combines the edited fragments in order and pastes once, using your usual paste and clipboard settings. Instructions are excluded from the pasted text and the audio saved for History Retry.
+
+A hold must last at least the **Hold Threshold** (300 ms by default, configurable in Debug settings); a shorter press finishes the session when released. Hold the shortcut throughout the instruction. If an edit fails, Handy keeps the dictated text and reports the failure. The overlay's cancel button or `handy --cancel` cancels the session, including pending edits. The Escape shortcut also works on platforms where Handy registers it; dynamic cancel shortcuts remain disabled on Linux.
+
+This mode needs shortcut press **and release** events. On Wayland, bind `handy --transcription-press` to key-down and `handy --transcription-release` to key-up as described below. The existing `--toggle-transcription`, `--toggle-post-process` and signal triggers remain ordinary recording toggles. Existing Auto, Hold and Toggle modes are unchanged.
+
+#### Compositor shortcuts on Wayland
+
+Select **Voice Instructions**, configure a non-repeating press/release pair, and remove the old toggle command for that same shortcut. Use either Handy's built-in key binding or the compositor pair for a given key combination, so each edge reaches Handy once. Autostart Handy with `handy --start-hidden` for immediate microphone readiness; `--transcription-press` can also launch it hidden. A release arriving during startup is queued behind the initial press. A release with no running instance exits without opening a window or microphone.
+
+For [Hyprland's Lua configuration](https://wiki.hypr.land/configuring/core/binds/):
+
+```lua
+hl.bind("CTRL + Space", hl.dsp.exec_cmd("handy --transcription-press"))
+hl.bind("CTRL + Space", hl.dsp.exec_cmd("handy --transcription-release"), { release = true })
+```
+
+For [Hyprland 0.54 and earlier configuration syntax](https://wiki.hypr.land/0.54.0/configuring/binds/):
+
+```ini
+bind = CTRL, space, exec, handy --transcription-press
+bindr = CTRL, space, exec, handy --transcription-release
+```
+
+Do not add Hyprland's repeat flag (`repeating` / `e`). Both commands use the selected shortcut behavior, so the same pair also supports Auto and Hold modes.
+
+[Niri's press/release bindings](https://niri-wm.github.io/niri/Configuration:-Key-Bindings.html#press-and-release-bindings) require a build supporting `press {}` and `release {}` blocks. Its documentation currently marks these as **Since: next release**; older stable builds with press-only shortcuts cannot provide this interaction. On a build with that support:
+
+```kdl
+binds {
+    Ctrl+Space repeat=false {
+        press { spawn "handy" "--transcription-press"; }
+        release { spawn "handy" "--transcription-release"; }
+    }
+}
+```
+
 ### Installation
 
 1. Download the latest release from the [releases page](https://github.com/cjpais/Handy/releases) or the [website](https://handy.computer)
@@ -98,8 +144,12 @@ Handy supports command-line flags for controlling a running instance and customi
 ```bash
 handy --toggle-transcription    # Toggle recording on/off
 handy --toggle-post-process     # Toggle recording with post-processing on/off
+handy --transcription-press      # Forward key-down using the selected shortcut behavior
+handy --transcription-release    # Forward key-up; no-op if Handy is not running
 handy --cancel                  # Cancel the current operation
 ```
+
+Use the press/release flags as a pair for compositor bindings; do not combine either with a toggle, cancel or headless transcription flag. `--transcription-press` starts hidden automatically if needed. The settings window can still appear when permission onboarding requires it.
 
 **Startup flags:**
 
@@ -243,6 +293,8 @@ Without these tools, Handy falls back to enigo which may have limited compatibil
   | ----------------------------------------- | -------------------------------------------------------- |
   | Toggle transcription                      | `pkill -USR2 -n handy` or `handy --toggle-transcription` |
   | Toggle transcription with post-processing | `handy --toggle-post-process`                            |
+  | Transcription shortcut key-down           | `handy --transcription-press`                            |
+  | Transcription shortcut key-up             | `handy --transcription-release`                          |
 
   Example Sway config:
 
