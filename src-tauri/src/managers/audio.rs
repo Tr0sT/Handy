@@ -537,8 +537,8 @@ impl AudioRecordingManager {
         };
         let voice_instructions = Arc::new(crate::voice_instructions::VoiceInstructions::default());
         let voice_capture = Arc::clone(&voice_instructions);
-        let on_audio: AudioFrameCallback = Arc::new(move |frame| {
-            if !voice_capture.feed(frame, Instant::now()) {
+        let on_audio: AudioFrameCallback = Arc::new(move |frame, captured_at| {
+            if !voice_capture.feed(frame, captured_at) {
                 stream_router.feed(frame);
             }
         });

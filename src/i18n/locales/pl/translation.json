@@ -383,13 +383,13 @@
           "holdOrToggle": "Automatycznie",
           "pushToTalk": "Przytrzymaj",
           "toggle": "Przełączaj",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Polecenia głosowe"
         },
         "descriptions": {
           "hold_or_toggle": "Przytrzymaj, aby nagrywać, lub dotknij, aby przełączyć",
           "push_to_talk": "Nagrywa, dopóki trzymasz skrót",
           "toggle": "Dotknij skrótu, aby rozpocząć nagrywanie, dotknij ponownie, aby zatrzymać",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Naciśnij skrót, aby rozpocząć lub zakończyć dyktowanie. Przytrzymaj go podczas nagrywania, aby podyktować zmianę w poprzednim fragmencie. Wymaga połączonego konta Codex."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Anuluj transkrypcję",
       "transcribing": "Transkrybuję...",
       "transcriptionFailed": "Transkrypcja nie powiodła się. Możesz transkrybować ponownie za pomocą ikony ponowienia.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Tekst usunięto poleceniem głosowym.",
       "notTranscribed": "Nie przetranskrybowano. Możesz to przetranskrybować za pomocą ikony ponowienia.",
       "transcribeFile": "Transkrybuj plik",
       "mediaFiles": "Audio i wideo",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Próg przytrzymania",
         "description": "Tylko w trybie automatycznym: jak długo (w milisekundach) skrót musi być przytrzymany, aby liczył się jako przytrzymanie, a nie dotknięcie. Zmniejsz, jeśli po krótkim przytrzymaniu nagrywanie pozostaje włączone; zwiększ, jeśli celowe dotknięcia są traktowane jako przytrzymanie.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Minimalny czas przytrzymania skrótu w milisekundach, aby wydać polecenie głosowe. Krótsze naciśnięcie kończy dyktowanie."
       },
       "reliablePaste": {
         "title": "Niezawodne wklejanie (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc Handy nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
     "postProcessFailedTitle": "Wklejono bez postprocesu",
     "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja została wklejona bez zmian.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Nie zastosowano zmiany głosowej",
+    "voiceInstructionFailed": "Nie udało się wykonać polecenia głosowego. Fragment zachowano bez tej zmiany.",
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
     "filePostProcessFailed": "Postproces nie został ukończony, więc transkrypcja została zapisana bez zmian.",
     "fileTranscriptionFailedTitle": "Transkrypcja pliku nie powiodła się",
@@ -990,7 +990,7 @@
     "transcribing": "Transkrypcja...",
     "processing": "Przetwarzanie...",
     "loadingModel": "Wczytywanie modelu...",
-    "instruction": "Instruction"
+    "instruction": "Polecenie"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

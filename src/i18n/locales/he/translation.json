@@ -383,13 +383,13 @@
           "holdOrToggle": "אוטומטי",
           "pushToTalk": "לחיצה ארוכה",
           "toggle": "החלפת מצב",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "הוראות קוליות"
         },
         "descriptions": {
           "hold_or_toggle": "לחצו לחיצה ארוכה כדי להקליט או הקישו כדי להחליף מצב",
           "push_to_talk": "מקליט כל עוד קיצור הדרך לחוץ",
           "toggle": "הקישו על קיצור הדרך כדי להתחיל להקליט, והקישו שוב כדי לעצור",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "לחיצה קצרה מתחילה או מסיימת את ההכתבה. בזמן ההקלטה, לחיצה ממושכת מאפשרת להכתיב שינוי בקטע הקודם. נדרש חשבון Codex מחובר."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "ביטול התמלול",
       "transcribing": "מתמלל...",
       "transcriptionFailed": "התמלול נכשל. אפשר לתמלל מחדש באמצעות אייקון הניסיון החוזר.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "הטקסט הוסר בהוראה קולית.",
       "notTranscribed": "לא תומלל. אפשר לתמלל באמצעות אייקון הניסיון החוזר.",
       "transcribeFile": "תמלול קובץ",
       "mediaFiles": "שמע ווידאו",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "סף לחיצה ארוכה",
         "description": "במצב אוטומטי בלבד: כמה זמן (במילישניות) יש להחזיק את קיצור הדרך כדי שייחשב ללחיצה ארוכה במקום להקשה. הנמיכו אם ההקלטה ממשיכה לרוץ אחרי לחיצות ארוכות קצרות; הגביהו אם הקשות מכוונות מתפרשות כלחיצה ארוכה.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "משך הלחיצה המזערי באלפיות שנייה להכתבת הוראה קולית באמצעות הקיצור. לחיצה קצרה יותר מסיימת את ההכתבה."
       },
       "reliablePaste": {
         "title": "הדבקה אמינה (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "היישום הפעיל רץ כמנהל מערכת, ולכן Handy לא יכול להדביק בו. אפשר להעתיק את התמלול מההיסטוריה.",
     "postProcessFailedTitle": "הודבק ללא עיבוד משלים",
     "postProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול הודבק כפי שהוא.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "השינוי הקולי לא הוחל",
+    "voiceInstructionFailed": "לא ניתן היה לבצע את ההוראה הקולית. הקטע נשמר ללא השינוי.",
     "filePostProcessFailedTitle": "תומלל ללא עיבוד משלים",
     "filePostProcessFailed": "העיבוד המשלים לא הסתיים, ולכן התמלול נשמר כפי שהוא.",
     "fileTranscriptionFailedTitle": "תמלול הקובץ נכשל",
@@ -990,7 +990,7 @@
     "transcribing": "מתמלל...",
     "processing": "מעבד...",
     "loadingModel": "טוען מודל...",
-    "instruction": "Instruction"
+    "instruction": "הוראה"
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",

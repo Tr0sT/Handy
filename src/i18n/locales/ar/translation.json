@@ -383,13 +383,13 @@
           "holdOrToggle": "تلقائي",
           "pushToTalk": "ضغط مطوّل",
           "toggle": "تبديل",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "تعليمات صوتية"
         },
         "descriptions": {
           "hold_or_toggle": "اضغط مطوّلًا للتسجيل أو انقر للتبديل",
           "push_to_talk": "يسجّل أثناء الضغط على الاختصار",
           "toggle": "انقر على الاختصار لبدء التسجيل، وانقر مرة أخرى للإيقاف",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "اضغط لبدء الإملاء أو إيقافه. أثناء التسجيل، اضغط مطولًا لإملاء تعديل على المقطع السابق. يتطلب ذلك ربط حساب Codex."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "إلغاء النسخ",
       "transcribing": "جارٍ النسخ...",
       "transcriptionFailed": "فشل النسخ. يمكنك إعادة النسخ باستخدام أيقونة إعادة المحاولة.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "حُذف النص بتعليمة صوتية.",
       "notTranscribed": "لم يتم النسخ. يمكنك نسخه باستخدام أيقونة إعادة المحاولة.",
       "transcribeFile": "نسخ ملف",
       "mediaFiles": "الصوت والفيديو",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "حد الضغط المطوّل",
         "description": "في الوضع التلقائي فقط: المدة (بالمللي ثانية) التي يجب الاستمرار في الضغط على الاختصار خلالها ليُعدّ ضغطًا مطوّلًا بدلًا من نقرة. قلّلها إذا ظلّ التسجيل مستمرًا بعد ضغطات مطوّلة قصيرة؛ وزدها إذا عُوملت النقرات المقصودة على أنها ضغط مطوّل.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "الحد الأدنى لمدة الضغط على الاختصار بالمللي ثانية لإملاء تعليمة صوتية. تنهي الضغطة الأقصر الإملاء."
       },
       "reliablePaste": {
         "title": "لصق موثوق (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "التطبيق النشط يعمل بصلاحيات المسؤول، لذا لا يستطيع Handy اللصق فيه. يمكنك نسخ النص من السجل.",
     "postProcessFailedTitle": "لُصق بدون معالجة لاحقة",
     "postProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا لُصق النص المنسوخ كما هو.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "لم يُطبّق التعديل الصوتي",
+    "voiceInstructionFailed": "تعذّر تطبيق التعليمة الصوتية. احتُفظ بالمقطع من دون هذا التعديل.",
     "filePostProcessFailedTitle": "نُسخ بدون معالجة لاحقة",
     "filePostProcessFailed": "لم تكتمل المعالجة اللاحقة، لذا حُفظ النص المنسوخ كما هو.",
     "fileTranscriptionFailedTitle": "فشل التفريغ النصي للملف",
@@ -990,7 +990,7 @@
     "transcribing": "جاري التفريغ...",
     "processing": "جاري المعالجة...",
     "loadingModel": "جارٍ تحميل النموذج...",
-    "instruction": "Instruction"
+    "instruction": "تعليمة"
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",

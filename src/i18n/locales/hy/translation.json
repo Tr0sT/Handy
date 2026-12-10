@@ -383,13 +383,13 @@
           "holdOrToggle": "Ավտոմատ",
           "pushToTalk": "Սեղմած պահել",
           "toggle": "Փոխանջատել",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Ձայնային հրահանգներ"
         },
         "descriptions": {
           "hold_or_toggle": "Սեղմած պահեք՝ ձայնագրելու համար, կամ սեղմեք՝ փոխանջատելու համար",
           "push_to_talk": "Ձայնագրում է, քանի դեռ սեղմած եք պահում դյուրանցումը",
           "toggle": "Սեղմեք դյուրանցումը՝ ձայնագրումը սկսելու, և կրկին սեղմեք՝ դադարեցնելու համար",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Սեղմեք՝ թելադրումը սկսելու կամ ավարտելու համար։ Ձայնագրման ընթացքում սեղմած պահեք ստեղների համակցությունը՝ նախորդ հատվածի փոփոխությունը թելադրելու համար։ Անհրաժեշտ է միացված Codex հաշիվ։"
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Չեղարկել տառադարձումը",
       "transcribing": "Տառադարձվում է…",
       "transcriptionFailed": "Տառադարձումը ձախողվեց։ Կարող եք կրկին տառադարձել՝ օգտագործելով կրկնելու պատկերակը։",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Տեքստը հեռացվել է ձայնային հրահանգով։",
       "notTranscribed": "Տառադարձված չէ։ Կարող եք տառադարձել՝ օգտագործելով կրկնելու պատկերակը։",
       "transcribeFile": "Տառադարձել ֆայլ",
       "mediaFiles": "Ձայնային և տեսաֆայլեր",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Սեղմած պահելու շեմ",
         "description": "Միայն «Ավտոմատ» ռեժիմում՝ որքան ժամանակ (միլիվայրկյաններով) պետք է սեղմած պահել դյուրանցումը, որպեսզի այն համարվի պահում, այլ ոչ թե սեղմում։ Նվազեցրեք, եթե կարճ պահումներից հետո ձայնագրումը մնում է միացված, և մեծացրեք, եթե դիտավորյալ սեղմումներն ընկալվում են որպես պահում։",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Ստեղների համակցությունը սեղմած պահելու նվազագույն ժամանակը միլիվայրկյաններով՝ ձայնային հրահանգ տալու համար։ Ավելի կարճ սեղմումն ավարտում է թելադրումը։"
       },
       "reliablePaste": {
         "title": "Հուսալի տեղադրում (Բետա)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Ակտիվ հավելվածն աշխատում է ադմինիստրատորի իրավունքներով, ուստի Handy-ն չի կարող տեքստ տեղադրել դրանում։ Կարող եք պատճենել տառադարձումը Պատմությունից։",
     "postProcessFailedTitle": "Տեղադրվեց առանց հետմշակման",
     "postProcessFailed": "Հետմշակումը չավարտվեց, ուստի տառադարձումը տեղադրվեց ինչպես կա։",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Ձայնային փոփոխությունը չի կիրառվել",
+    "voiceInstructionFailed": "Չհաջողվեց կիրառել ձայնային հրահանգը։ Հատվածը պահպանվել է առանց այդ փոփոխության։",
     "filePostProcessFailedTitle": "Տառադարձվեց առանց հետմշակման",
     "filePostProcessFailed": "Հետմշակումը չավարտվեց, ուստի տառադարձումը պահպանվեց ինչպես կա։",
     "fileTranscriptionFailedTitle": "Ֆայլի տառադարձումը ձախողվեց",
@@ -990,7 +990,7 @@
     "transcribing": "Տառադարձվում է…",
     "processing": "Մշակվում է…",
     "loadingModel": "Բեռնվում է մոդելը…",
-    "instruction": "Instruction"
+    "instruction": "Հրահանգ"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}-ը կարող է արգելափակել 1 դյուրանցում",

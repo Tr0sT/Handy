@@ -383,13 +383,13 @@
           "holdOrToggle": "Otomatis",
           "pushToTalk": "Tahan",
           "toggle": "Tekan",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Instruksi suara"
         },
         "descriptions": {
           "hold_or_toggle": "Tahan untuk merekam atau tekan untuk mulai/berhenti",
           "push_to_talk": "Merekam selama Anda menahan pintasan",
           "toggle": "Ketuk pintasan untuk mulai merekam, lalu ketuk lagi untuk berhenti",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Tekan untuk memulai atau mengakhiri dikte. Tahan pintasan saat merekam untuk mendiktekan perubahan pada bagian sebelumnya. Memerlukan akun Codex yang terhubung."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Batalkan transkripsi",
       "transcribing": "Mentranskripsikan...",
       "transcriptionFailed": "Transkripsi gagal. Anda dapat mentranskripsikan ulang menggunakan ikon coba lagi.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Teks dihapus melalui instruksi suara.",
       "notTranscribed": "Belum ditranskripsikan. Anda dapat mentranskripsikannya menggunakan ikon coba lagi.",
       "transcribeFile": "Transkripsikan File",
       "mediaFiles": "Audio dan video",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Ambang Waktu Tahan",
         "description": "Hanya mode Otomatis: berapa lama (dalam milidetik) pintasan harus ditahan agar dianggap ditahan, bukan ditekan singkat. Turunkan jika penahanan singkat membuat perekaman tetap aktif; naikkan jika ketukan yang disengaja dianggap sebagai penahanan.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Durasi minimum dalam milidetik untuk menahan pintasan saat memberikan instruksi suara. Tekanan yang lebih singkat mengakhiri dikte."
       },
       "reliablePaste": {
         "title": "Tempel Lebih Andal (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi Handy tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
     "postProcessFailedTitle": "Ditempel Tanpa Pascaproses",
     "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip ditempelkan apa adanya.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Perubahan suara tidak diterapkan",
+    "voiceInstructionFailed": "Instruksi suara tidak dapat diterapkan. Bagian tersebut disimpan tanpa perubahan ini.",
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
     "filePostProcessFailed": "Pascaproses tidak selesai, jadi transkrip disimpan apa adanya.",
     "fileTranscriptionFailedTitle": "Transkripsi File Gagal",
@@ -990,7 +990,7 @@
     "transcribing": "Mentranskripsikan...",
     "processing": "Memproses...",
     "loadingModel": "Memuat model...",
-    "instruction": "Instruction"
+    "instruction": "Instruksi"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

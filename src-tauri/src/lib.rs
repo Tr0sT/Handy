@@ -617,7 +617,7 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     let mut times_ms: Vec<u64> = Vec::new();
     let mut text = String::new();
     for i in 0..runs {
-        // If the model's unload-timeout is "Immediately", transcribe() unloads
+        // If the model's unload-timeout is "Immediately", the benchmark unloads
         // the engine after each run; reload (untimed) so repeats keep working
         // and the inference timing below stays clean.
         if !tm.is_model_loaded() {
@@ -644,6 +644,7 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
             }
         }
         times_ms.push(t.elapsed().as_millis() as u64);
+        tm.maybe_unload_immediately("CLI transcription");
     }
     let best_ms = times_ms.iter().copied().min().unwrap_or(0);
     let rtf = if best_ms > 0 {

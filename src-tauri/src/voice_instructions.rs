@@ -74,27 +74,18 @@ impl VoiceInstructions {
         let Some(session) = guard.as_mut() else {
             return false;
         };
-        session.capture.feed(frame, at);
-        true
-    }
-
-    pub fn begin_instruction(&self, at: Instant) -> bool {
-        let mut guard = self.session.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(session) = guard.as_mut() else {
-            return false;
-        };
-        if let Some(part) = session.capture.begin_instruction(at) {
+        for part in session.capture.feed(frame, at) {
             let _ = session.sender.send(part);
         }
         true
     }
 
-    pub fn finish_instruction(&self, at: Instant) -> bool {
+    pub fn set_instruction(&self, at: Instant, instruction: bool) -> bool {
         let mut guard = self.session.lock().unwrap_or_else(|e| e.into_inner());
         let Some(session) = guard.as_mut() else {
             return false;
         };
-        if let Some(part) = session.capture.finish_instruction(at) {
+        for part in session.capture.edge(at, instruction) {
             let _ = session.sender.send(part);
         }
         true
@@ -109,7 +100,7 @@ impl VoiceInstructions {
             .unwrap_or_else(|e| e.into_inner())
             .take()?;
         let (samples, last) = session.capture.finish();
-        if let Some(part) = last {
+        for part in last {
             let _ = session.sender.send(part);
         }
         drop(session.sender);

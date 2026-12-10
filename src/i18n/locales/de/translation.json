@@ -383,13 +383,13 @@
           "holdOrToggle": "Automatisch",
           "pushToTalk": "Halten",
           "toggle": "Umschalten",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Sprachanweisungen"
         },
         "descriptions": {
           "hold_or_toggle": "Gedrückt halten zum Aufnehmen oder antippen zum Umschalten",
           "push_to_talk": "Nimmt auf, solange die Tastenkombination gedrückt bleibt",
           "toggle": "Tastenkombination antippen, um die Aufnahme zu starten, erneut antippen zum Stoppen",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Kurz drücken, um das Diktat zu beginnen oder zu beenden. Während der Aufnahme gedrückt halten, um eine Änderung am vorigen Abschnitt zu diktieren. Ein verbundenes Codex-Konto ist erforderlich."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Transkription abbrechen",
       "transcribing": "Transkribiere...",
       "transcriptionFailed": "Transkription fehlgeschlagen. Du kannst über das Wiederholen-Symbol erneut transkribieren.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Der Text wurde per Sprachanweisung entfernt.",
       "notTranscribed": "Nicht transkribiert. Du kannst es über das Wiederholen-Symbol transkribieren.",
       "transcribeFile": "Datei transkribieren",
       "mediaFiles": "Audio und Video",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Halte-Schwellenwert",
         "description": "Nur im Modus „Automatisch“: wie lange (in Millisekunden) die Tastenkombination gedrückt bleiben muss, damit sie als Halten statt als Tippen zählt. Verringern, wenn die Aufnahme nach kurzem Halten weiterläuft; erhöhen, wenn bewusstes Tippen als Halten gewertet wird.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Mindestdauer in Millisekunden, für die das Tastenkürzel für eine Sprachanweisung gedrückt bleiben muss. Kürzeres Drücken beendet das Diktat."
       },
       "reliablePaste": {
         "title": "Zuverlässiges Einfügen (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann Handy dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung eingefügt",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Sprachänderung nicht angewendet",
+    "voiceInstructionFailed": "Die Sprachanweisung konnte nicht ausgeführt werden. Der Abschnitt wurde ohne diese Änderung beibehalten.",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
@@ -990,7 +990,7 @@
     "transcribing": "Transkribiere...",
     "processing": "Verarbeite...",
     "loadingModel": "Modell wird geladen...",
-    "instruction": "Instruction"
+    "instruction": "Anweisung"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

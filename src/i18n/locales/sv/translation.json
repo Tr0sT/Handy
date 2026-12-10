@@ -383,13 +383,13 @@
           "holdOrToggle": "Automatiskt",
           "pushToTalk": "Håll",
           "toggle": "Växla",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Röstinstruktioner"
         },
         "descriptions": {
           "hold_or_toggle": "Håll nere för att spela in eller tryck kort för att växla",
           "push_to_talk": "Spelar in så länge du håller genvägen nedtryckt",
           "toggle": "Tryck på genvägen för att starta inspelningen, tryck igen för att stoppa",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Tryck för att börja eller avsluta dikteringen. Håll ned kortkommandot under inspelning för att diktera en ändring av föregående avsnitt. Kräver ett anslutet Codex-konto."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Avbryt transkribering",
       "transcribing": "Transkriberar...",
       "transcriptionFailed": "Transkribering misslyckades. Du kan transkribera igen med hjälp av ikonen för nytt försök.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Texten togs bort med en röstinstruktion.",
       "notTranscribed": "Inte transkriberad. Du kan transkribera den med hjälp av ikonen för nytt försök.",
       "transcribeFile": "Transkribera fil",
       "mediaFiles": "Ljud och video",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Tröskel för hållning",
         "description": "Endast i automatiskt läge: hur länge (i millisekunder) genvägen måste hållas nere för att räknas som hållning i stället för ett tryck. Sänk värdet om inspelningen fortsätter efter korta hållningar; höj det om avsiktliga tryck tolkas som hållning.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Kortaste tid i millisekunder som kortkommandot ska hållas ned för en röstinstruktion. Ett kortare tryck avslutar dikteringen."
       },
       "reliablePaste": {
         "title": "Tillförlitlig inklistring (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Det aktiva programmet körs som administratör, så Handy kan inte klistra in i det. Du kan kopiera transkriptionen från Historik.",
     "postProcessFailedTitle": "Inklistrat utan efterbearbetning",
     "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen klistrades in som den är.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Röständringen tillämpades inte",
+    "voiceInstructionFailed": "Det gick inte att utföra röstinstruktionen. Avsnittet behölls utan ändringen.",
     "filePostProcessFailedTitle": "Transkriberat utan efterbearbetning",
     "filePostProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen sparades som den är.",
     "fileTranscriptionFailedTitle": "Transkriptionen av filen misslyckades",
@@ -990,7 +990,7 @@
     "transcribing": "Transkriberar...",
     "processing": "Bearbetar...",
     "loadingModel": "Laddar modell...",
-    "instruction": "Instruction"
+    "instruction": "Instruktion"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

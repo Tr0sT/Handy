@@ -383,13 +383,13 @@
           "holdOrToggle": "Автоматично",
           "pushToTalk": "Утримання",
           "toggle": "Перемикання",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Голосові інструкції"
         },
         "descriptions": {
           "hold_or_toggle": "Утримуйте для запису або натисніть коротко для перемикання",
           "push_to_talk": "Записує, поки комбінація клавіш утримується",
           "toggle": "Натисніть комбінацію клавіш, щоб почати запис, натисніть ще раз, щоб зупинити",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Натисніть, щоб почати або завершити диктування. Під час запису утримуйте сполучення клавіш, щоб продиктувати зміну до попереднього фрагмента. Потрібен під’єднаний обліковий запис Codex."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Скасувати транскрипцію",
       "transcribing": "Транскрибування...",
       "transcriptionFailed": "Транскрипція не вдалася. Ви можете перетранскрибувати за допомогою іконки повтору.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Текст видалено за голосовою інструкцією.",
       "notTranscribed": "Не транскрибовано. Ви можете транскрибувати за допомогою іконки повтору.",
       "transcribeFile": "Розшифрувати файл",
       "mediaFiles": "Аудіо та відео",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Поріг утримання",
         "description": "Лише для автоматичного режиму: скільки (у мілісекундах) потрібно утримувати комбінацію клавіш, щоб це вважалося утриманням, а не коротким натисканням. Зменште, якщо після короткого утримання запис триває; збільште, якщо навмисні короткі натискання сприймаються як утримання.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Мінімальний час утримання сполучення клавіш у мілісекундах для голосової інструкції. Коротше натискання завершує диктування."
       },
       "reliablePaste": {
         "title": "Надійна вставка (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Активна програма запущена від імені адміністратора, тому Handy не може вставити в неї текст. Розшифровку можна скопіювати з Історії.",
     "postProcessFailedTitle": "Вставлено без постобробки",
     "postProcessFailed": "Постобробка не завершилася, тому розшифровку вставлено як є.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Голосову правку не застосовано",
+    "voiceInstructionFailed": "Не вдалося виконати голосову інструкцію. Фрагмент збережено без цієї правки.",
     "filePostProcessFailedTitle": "Розшифровано без постобробки",
     "filePostProcessFailed": "Постобробка не завершилася, тому розшифровку збережено як є.",
     "fileTranscriptionFailedTitle": "Помилка транскрипції файлу",
@@ -990,7 +990,7 @@
     "transcribing": "Обробка...",
     "processing": "Постобробка...",
     "loadingModel": "Завантаження моделі...",
-    "instruction": "Instruction"
+    "instruction": "Інструкція"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",

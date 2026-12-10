@@ -383,13 +383,13 @@
           "holdOrToggle": "Автоматично",
           "pushToTalk": "Задържане",
           "toggle": "Превключване",
-          "voiceInstructions": "Voice Instructions"
+          "voiceInstructions": "Гласови инструкции"
         },
         "descriptions": {
           "hold_or_toggle": "Задръжте за запис или натиснете кратко за превключване",
           "push_to_talk": "Записва, докато държите комбинацията натисната",
           "toggle": "Натиснете кратко комбинацията, за да започне записът, и отново, за да спре",
-          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
+          "voice_instructions": "Натиснете за начало или край на диктовката. Задръжте по време на запис, за да продиктувате промяна на предходния откъс. Нужен е свързан акаунт в Codex."
         }
       }
     },
@@ -708,7 +708,7 @@
       "cancelTranscription": "Отказ от транскрипцията",
       "transcribing": "Транскрибиране...",
       "transcriptionFailed": "Транскрипцията не бе успешна. Можете да опитате отново с иконата за повторен опит.",
-      "removedByInstruction": "Text removed by a voice instruction.",
+      "removedByInstruction": "Текстът е премахнат с гласова инструкция.",
       "notTranscribed": "Не е транскрибирано. Можете да го транскрибирате с иконата за повторен опит.",
       "transcribeFile": "Транскрибиране на файл",
       "mediaFiles": "Аудио и видео",
@@ -836,7 +836,7 @@
       "holdThreshold": {
         "title": "Праг на задържане",
         "description": "Само в автоматичен режим: колко дълго (в милисекунди) трябва да се задържи комбинацията, за да се брои за задържане вместо за кратко натискане. Намалете, ако след кратки задържания записът продължава; увеличете, ако умишлените кратки натискания се приемат за задържане.",
-        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
+        "voiceInstructionsDescription": "Минимално време в милисекунди за задържане на клавишната комбинация за гласова инструкция. По-кратко натискане приключва диктовката."
       },
       "reliablePaste": {
         "title": "Надеждно поставяне (Beta)",
@@ -959,8 +959,8 @@
     "pasteBlockedElevated": "Активното приложение работи като администратор, затова Handy не може да поставя в него. Можете да копирате транскрипцията от История.",
     "postProcessFailedTitle": "Поставено без постобработка",
     "postProcessFailed": "Постобработката не завърши, затова транскрипцията беше поставена без промени.",
-    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
-    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
+    "voiceInstructionFailedTitle": "Гласовата промяна не е приложена",
+    "voiceInstructionFailed": "Гласовата инструкция не можа да се изпълни. Откъсът е запазен без тази промяна.",
     "filePostProcessFailedTitle": "Транскрибирано без постобработка",
     "filePostProcessFailed": "Постобработката не завърши, затова транскрипцията беше запазена без промени.",
     "fileTranscriptionFailedTitle": "Неуспешна транскрипция на файла",
@@ -990,7 +990,7 @@
     "transcribing": "Транскрибиране...",
     "processing": "Обработка...",
     "loadingModel": "Зареждане на модела...",
-    "instruction": "Instruction"
+    "instruction": "Инструкция"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може да блокира 1 бърз клавиш",

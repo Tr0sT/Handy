@@ -159,7 +159,7 @@ pub(crate) fn begin_voice_instruction(app: &AppHandle, at: Instant) {
     if app
         .state::<Arc<AudioRecordingManager>>()
         .voice_instructions()
-        .begin_instruction(at)
+        .set_instruction(at, true)
     {
         let _ = app.emit("voice-instruction-state", true);
     }
@@ -171,7 +171,7 @@ pub(crate) fn finish_voice_instruction(app: &AppHandle, at: Instant) {
     if app
         .state::<Arc<AudioRecordingManager>>()
         .voice_instructions()
-        .finish_instruction(at)
+        .set_instruction(at, false)
     {
         let _ = app.emit("voice-instruction-state", false);
     }
@@ -1005,7 +1005,7 @@ impl ShortcutAction for TranscribeAction {
                 // Do not notify ProcessingFinished until this queued paste and
                 // UI cleanup finish. Otherwise an old callback can paste into or
                 // reset the overlay/tray of the next recording.
-                let _guard = guard;
+                let mut guard = guard;
                 if rm.was_cancelled_since(cancel_generation) {
                     return;
                 }
@@ -1014,6 +1014,7 @@ impl ShortcutAction for TranscribeAction {
                         // A later recording must not lose its own error notice.
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
                             notices::clear(&paste_app, NoticeSource::Dictation);
+                            guard.preserve_overlay = voice_edit_failed || post_process_failed;
                             if voice_edit_failed {
                                 notices::raise(
                                     &paste_app,
@@ -1038,6 +1039,7 @@ impl ShortcutAction for TranscribeAction {
                         let notice =
                             Notice::new(NoticeCode::PasteBlockedElevated, NoticeSource::Dictation);
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
+                            guard.preserve_overlay = true;
                             notices::raise(&paste_app, notice);
                         } else {
                             notices::raise_without_overlay(&paste_app, notice);
@@ -1050,6 +1052,7 @@ impl ShortcutAction for TranscribeAction {
                         let notice = Notice::new(NoticeCode::PasteFailed, NoticeSource::Dictation)
                             .with_detail(e.to_string());
                         if RECORDING_SESSION.load(Ordering::SeqCst) == session {
+                            guard.preserve_overlay = true;
                             notices::raise(&paste_app, notice);
                         } else {
                             notices::raise_without_overlay(&paste_app, notice);
