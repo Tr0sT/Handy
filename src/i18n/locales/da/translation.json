@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automatisk",
           "pushToTalk": "Hold",
-          "toggle": "Skift"
+          "toggle": "Skift",
+          "voiceInstructions": "Voice Instructions"
         },
         "descriptions": {
           "hold_or_toggle": "Hold nede for at optage, eller tryk kort for at slå til/fra",
           "push_to_talk": "Optager, mens du holder genvejen nede",
-          "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
+          "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe",
+          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Annuller transskription",
       "transcribing": "Transskriberer...",
       "transcriptionFailed": "Transskription mislykkedes. Du kan transskribere igen ved hjælp af genforsøgsikonet.",
+      "removedByInstruction": "Text removed by a voice instruction.",
       "notTranscribed": "Ikke transskriberet. Du kan transskribere den ved hjælp af genforsøgsikonet.",
       "transcribeFile": "Transskriber fil",
       "mediaFiles": "Lyd og video",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Holdetærskel",
-        "description": "Kun i automatisk tilstand: hvor længe (i millisekunder) genvejen skal holdes nede, før det tæller som et hold i stedet for et tryk. Sænk værdien, hvis korte hold lader optagelsen køre videre; hæv den, hvis bevidste tryk behandles som hold."
+        "description": "Kun i automatisk tilstand: hvor længe (i millisekunder) genvejen skal holdes nede, før det tæller som et hold i stedet for et tryk. Sænk værdien, hvis korte hold lader optagelsen køre videre; hæv den, hvis bevidste tryk behandles som hold.",
+        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
       },
       "reliablePaste": {
         "title": "Pålidelig indsættelse (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "Det aktive program kører som administrator, så Handy kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
     "postProcessFailedTitle": "Indsat uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev indsat, som den er.",
+    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
+    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
     "filePostProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev gemt, som den er.",
     "fileTranscriptionFailedTitle": "Transskription af fil mislykkedes",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
-    "loadingModel": "Indlæser model..."
+    "loadingModel": "Indlæser model...",
+    "instruction": "Instruction"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

@@ -6,6 +6,7 @@
 pub mod claude_auth;
 pub mod claude_session;
 pub mod codex_auth;
+pub mod codex_edit;
 pub mod codex_stt;
 
 use serde::Serialize;

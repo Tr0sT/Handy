@@ -35,6 +35,7 @@ mod transcription_pipeline;
 mod tray;
 mod tray_i18n;
 mod utils;
+mod voice_instructions;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;
@@ -152,9 +153,9 @@ fn show_main_window(app: &AppHandle) {
 /// the supported direction.
 ///
 /// Mirrors the show-window decision in `setup`: the app launches without a
-/// Dock icon only when it will start hidden (setting or `--start-hidden`) AND a
-/// tray icon is available (setting and not `--no-tray`). With no tray the Dock
-/// icon stays as the only way back into the app (#903). Headless one-shot
+/// Dock icon when it starts hidden with a tray icon, or from a compositor key
+/// press whose target application must keep focus. Other launches without a
+/// tray retain the Dock as a way back into the app (#903). Headless one-shot
 /// runs are left alone.
 #[cfg(target_os = "macos")]
 fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
@@ -163,13 +164,16 @@ fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     }
 
     let cli_args = app.state::<CliArgs>().inner().clone();
+    if cli_args.transcription_release {
+        return;
+    }
     let settings = settings::get_settings(app.handle());
 
-    let should_hide = settings.start_hidden || cli_args.start_hidden;
+    let should_hide = settings.start_hidden || cli_args.starts_hidden();
     let tray_available = settings.show_tray_icon && !cli_args.no_tray;
 
-    if should_hide && tray_available {
-        log::info!("Starting hidden with tray available: launching as Accessory (no Dock icon)");
+    if should_hide && (tray_available || cli_args.transcription_press) {
+        log::info!("Starting hidden: launching as Accessory (no Dock icon)");
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     }
 }
@@ -969,7 +973,13 @@ pub fn run(cli_args: CliArgs) {
     // instance instead.
     if !headless_mode {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if args.iter().any(|a| a == "--toggle-transcription") {
+            if args.iter().any(|a| a == "--transcription-press") {
+                app.state::<signal_handle::TranscriptionKeyBridge>()
+                    .forward(app, true);
+            } else if args.iter().any(|a| a == "--transcription-release") {
+                app.state::<signal_handle::TranscriptionKeyBridge>()
+                    .forward(app, false);
+            } else if args.iter().any(|a| a == "--toggle-transcription") {
                 signal_handle::send_transcription_input(app, "transcribe", "CLI");
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, "transcribe_with_post_process", "CLI");
@@ -1007,8 +1017,18 @@ pub fn run(cli_args: CliArgs) {
             Some(vec![]),
         ))
         .manage(cli_args.clone())
+        .manage(signal_handle::TranscriptionKeyBridge::new(
+            cli_args.transcription_press,
+        ))
         .manage(notices::NoticeStore::default())
         .setup(move |app| {
+            // The single-instance plugin already forwarded this release if
+            // Handy was running. A standalone key-up must not create windows,
+            // open the microphone, or leave a new background instance alive.
+            if cli_args.transcription_release {
+                app.handle().exit(0);
+                return Ok(());
+            }
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, HANDY_KEEP_VULKAN_IMPLICIT_LAYERS={}",
@@ -1199,14 +1219,18 @@ pub fn run(cli_args: CliArgs) {
             // Show main window only if not starting hidden.
             // CLI --start-hidden flag overrides the setting.
             // But if permission onboarding is required, always show the window.
-            let should_hide = settings.start_hidden || cli_args.start_hidden;
+            let should_hide = settings.start_hidden || cli_args.starts_hidden();
             let should_force_show = should_force_show_permissions_window(&app_handle);
 
-            // If start_hidden but tray is disabled, we must show the window
-            // anyway. Without a tray icon, the dock is the only way back in.
+            // Without a tray icon, regular hidden launches still need a window
+            // as a way back in. A compositor key press keeps focus in the target
+            // app; launching Handy without remote flags can show settings later.
             // Keep in sync with `apply_startup_activation_policy` (macOS).
             let tray_available = settings.show_tray_icon && !cli_args.no_tray;
-            if should_force_show || !should_hide || !tray_available {
+            if should_force_show
+                || !should_hide
+                || (!tray_available && !cli_args.transcription_press)
+            {
                 show_main_window(&app_handle);
             }
 
@@ -1221,6 +1245,12 @@ pub fn run(cli_args: CliArgs) {
                     "CLI",
                 );
             }
+            // The initial --transcription-press is already first in this queue.
+            // Release edges can arrive during startup through single-instance
+            // IPC, so replay only now, after all capture dependencies exist.
+            app_handle
+                .state::<signal_handle::TranscriptionKeyBridge>()
+                .activate(&app_handle);
 
             Ok(())
         })

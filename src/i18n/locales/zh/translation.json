@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "自动",
           "pushToTalk": "按住",
-          "toggle": "切换"
+          "toggle": "切换",
+          "voiceInstructions": "Voice Instructions"
         },
         "descriptions": {
           "hold_or_toggle": "按住录音，或轻按切换",
           "push_to_talk": "按住快捷键期间录音",
-          "toggle": "轻按快捷键开始录音，再次轻按停止"
+          "toggle": "轻按快捷键开始录音，再次轻按停止",
+          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "取消转录",
       "transcribing": "转录中...",
       "transcriptionFailed": "转录失败。您可以使用重试图标重新转录。",
+      "removedByInstruction": "Text removed by a voice instruction.",
       "notTranscribed": "尚未转录。您可以使用重试图标进行转录。",
       "transcribeFile": "转录文件",
       "mediaFiles": "音频和视频",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "长按判定时长",
-        "description": "仅适用于“自动”模式：快捷键需要按住多长时间（毫秒）才算作按住而不是轻按。如果短暂按住后录音仍持续，请调低；如果有意的轻按被当作按住，请调高。"
+        "description": "仅适用于“自动”模式：快捷键需要按住多长时间（毫秒）才算作按住而不是轻按。如果短暂按住后录音仍持续，请调低；如果有意的轻按被当作按住，请调高。",
+        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
       },
       "reliablePaste": {
         "title": "可靠粘贴（Beta）",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "当前活动的应用程序以管理员身份运行，因此 Handy 无法粘贴到其中。可以从历史记录中复制转录内容。",
     "postProcessFailedTitle": "已粘贴，未经后处理",
     "postProcessFailed": "后处理未完成，因此按原样粘贴转录内容。",
+    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
+    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
     "filePostProcessFailedTitle": "已转录，未经后处理",
     "filePostProcessFailed": "后处理未完成，因此按原样保存转录内容。",
     "fileTranscriptionFailedTitle": "文件转录失败",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "正在转录...",
     "processing": "处理中...",
-    "loadingModel": "正在加载模型..."
+    "loadingModel": "正在加载模型...",
+    "instruction": "Instruction"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

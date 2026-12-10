@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "Automaticky",
           "pushToTalk": "Podržet",
-          "toggle": "Přepínat"
+          "toggle": "Přepínat",
+          "voiceInstructions": "Voice Instructions"
         },
         "descriptions": {
           "hold_or_toggle": "Podržte pro nahrávání nebo klepněte pro přepnutí",
           "push_to_talk": "Nahrává, dokud držíte zkratku",
-          "toggle": "Klepněte na zkratku pro zahájení nahrávání, klepněte znovu pro zastavení"
+          "toggle": "Klepněte na zkratku pro zahájení nahrávání, klepněte znovu pro zastavení",
+          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "Zrušit přepis",
       "transcribing": "Přepisuji...",
       "transcriptionFailed": "Přepis selhal. Můžete zkusit přepis znovu pomocí ikony opakování.",
+      "removedByInstruction": "Text removed by a voice instruction.",
       "notTranscribed": "Nepřepsáno. Můžete to přepsat pomocí ikony opakování.",
       "transcribeFile": "Přepsat soubor",
       "mediaFiles": "Zvuk a video",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "Práh podržení",
-        "description": "Pouze v automatickém režimu: jak dlouho (v milisekundách) musí být zkratka držena, aby se počítala jako podržení místo klepnutí. Snižte, pokud po krátkém podržení nahrávání zůstává zapnuté; zvyšte, pokud jsou záměrná klepnutí vyhodnocena jako podržení."
+        "description": "Pouze v automatickém režimu: jak dlouho (v milisekundách) musí být zkratka držena, aby se počítala jako podržení místo klepnutí. Snižte, pokud po krátkém podržení nahrávání zůstává zapnuté; zvyšte, pokud jsou záměrná klepnutí vyhodnocena jako podržení.",
+        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
       },
       "reliablePaste": {
         "title": "Spolehlivé vložení (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "Aktivní aplikace běží jako správce, takže do ní Handy nemůže vkládat. Přepis můžete zkopírovat z Historie.",
     "postProcessFailedTitle": "Vloženo bez následného zpracování",
     "postProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis vložen beze změn.",
+    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
+    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
     "filePostProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis uložen beze změn.",
     "fileTranscriptionFailedTitle": "Přepis souboru selhal",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "Přepisuji...",
     "processing": "Zpracovávám...",
-    "loadingModel": "Načítání modelu..."
+    "loadingModel": "Načítání modelu...",
+    "instruction": "Instruction"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

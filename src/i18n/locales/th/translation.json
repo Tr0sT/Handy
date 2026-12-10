@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "อัตโนมัติ",
           "pushToTalk": "กดค้าง",
-          "toggle": "สลับเปิด-ปิด"
+          "toggle": "สลับเปิด-ปิด",
+          "voiceInstructions": "Voice Instructions"
         },
         "descriptions": {
           "hold_or_toggle": "กดค้างเพื่อบันทึกเสียง หรือกดครั้งเดียวเพื่อสลับเปิด-ปิด",
           "push_to_talk": "บันทึกเสียงระหว่างที่กดปุ่มลัดค้างไว้",
-          "toggle": "กดปุ่มลัดครั้งเดียวเพื่อเริ่มบันทึกเสียง และกดอีกครั้งเพื่อหยุด"
+          "toggle": "กดปุ่มลัดครั้งเดียวเพื่อเริ่มบันทึกเสียง และกดอีกครั้งเพื่อหยุด",
+          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "ยกเลิกการถอดเสียง",
       "transcribing": "กำลังถอดเสียง...",
       "transcriptionFailed": "ถอดเสียงไม่สำเร็จ สามารถกดไอคอนลองใหม่เพื่อถอดเสียงอีกครั้ง",
+      "removedByInstruction": "Text removed by a voice instruction.",
       "notTranscribed": "ยังไม่ได้ถอดเสียง สามารถกดไอคอนลองใหม่เพื่อถอดเสียงได้",
       "transcribeFile": "ถอดเสียงจากไฟล์",
       "mediaFiles": "เสียงและวิดีโอ",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "เกณฑ์เวลาการกดค้าง",
-        "description": "ใช้ในโหมดอัตโนมัติเท่านั้น: ระยะเวลา (เป็นมิลลิวินาที) ที่ต้องกดปุ่มลัดค้างไว้เพื่อให้นับเป็นการกดค้างแทนการกดครั้งเดียว ลดค่านี้ลงหากกดค้างสั้นๆ แล้วการบันทึกเสียงยังเปิดค้างอยู่ หรือเพิ่มค่านี้หากตั้งใจกดครั้งเดียวแต่ระบบนับเป็นการกดค้าง"
+        "description": "ใช้ในโหมดอัตโนมัติเท่านั้น: ระยะเวลา (เป็นมิลลิวินาที) ที่ต้องกดปุ่มลัดค้างไว้เพื่อให้นับเป็นการกดค้างแทนการกดครั้งเดียว ลดค่านี้ลงหากกดค้างสั้นๆ แล้วการบันทึกเสียงยังเปิดค้างอยู่ หรือเพิ่มค่านี้หากตั้งใจกดครั้งเดียวแต่ระบบนับเป็นการกดค้าง",
+        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
       },
       "reliablePaste": {
         "title": "การวางที่เชื่อถือได้ (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "แอปที่กำลังใช้งานทำงานด้วยสิทธิ์ผู้ดูแลระบบ Handy จึงไม่สามารถวางข้อความลงไปได้ คุณสามารถคัดลอกข้อความที่ถอดได้จากประวัติ",
     "postProcessFailedTitle": "วางโดยไม่มีการปรับแต่งข้อความ",
     "postProcessFailed": "การปรับแต่งข้อความไม่เสร็จสมบูรณ์ จึงวางข้อความที่ถอดได้ตามเดิม",
+    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
+    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
     "filePostProcessFailedTitle": "ถอดเสียงโดยไม่มีการปรับแต่งข้อความ",
     "filePostProcessFailed": "การปรับแต่งข้อความไม่เสร็จสมบูรณ์ จึงบันทึกข้อความที่ถอดได้ตามเดิม",
     "fileTranscriptionFailedTitle": "ถอดเสียงไฟล์ไม่สำเร็จ",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "กำลังถอดเสียง...",
     "processing": "กำลังประมวลผล...",
-    "loadingModel": "กำลังโหลดโมเดล..."
+    "loadingModel": "กำลังโหลดโมเดล...",
+    "instruction": "Instruction"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} อาจกำลังบล็อกปุ่มลัด 1 รายการ",

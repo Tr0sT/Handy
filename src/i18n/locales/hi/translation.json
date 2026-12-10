@@ -382,12 +382,14 @@
         "options": {
           "holdOrToggle": "स्वचालित",
           "pushToTalk": "दबाए रखें",
-          "toggle": "टॉगल"
+          "toggle": "टॉगल",
+          "voiceInstructions": "Voice Instructions"
         },
         "descriptions": {
           "hold_or_toggle": "रिकॉर्ड करने के लिए दबाए रखें या टॉगल करने के लिए टैप करें",
           "push_to_talk": "जब तक आप शॉर्टकट दबाए रखते हैं, रिकॉर्डिंग होती है",
-          "toggle": "रिकॉर्डिंग शुरू करने के लिए शॉर्टकट टैप करें, रोकने के लिए फिर से टैप करें"
+          "toggle": "रिकॉर्डिंग शुरू करने के लिए शॉर्टकट टैप करें, रोकने के लिए फिर से टैप करें",
+          "voice_instructions": "Tap to start or stop. Hold while recording to dictate an edit for the preceding fragment. Requires a connected Codex account."
         }
       }
     },
@@ -706,6 +708,7 @@
       "cancelTranscription": "ट्रांसक्रिप्शन रद्द करें",
       "transcribing": "ट्रांसक्राइब हो रहा है...",
       "transcriptionFailed": "ट्रांसक्रिप्शन नहीं हो सका. आप रीट्राई आइकन से फिर से ट्रांसक्राइब कर सकते हैं.",
+      "removedByInstruction": "Text removed by a voice instruction.",
       "notTranscribed": "ट्रांसक्राइब नहीं हुआ. आप रीट्राई आइकन से इसे ट्रांसक्राइब कर सकते हैं.",
       "transcribeFile": "फ़ाइल ट्रांसक्राइब करें",
       "mediaFiles": "ऑडियो और वीडियो",
@@ -832,7 +835,8 @@
       },
       "holdThreshold": {
         "title": "दबाए रखने की सीमा",
-        "description": "केवल स्वचालित मोड में: शॉर्टकट को कितनी देर (मिलीसेकंड में) दबाए रखना होगा ताकि उसे टैप के बजाय दबाए रखना माना जाए। यदि थोड़ी देर दबाए रखने के बाद भी रिकॉर्डिंग चलती रह जाती है तो इसे कम करें; यदि जानबूझकर किए गए टैप को दबाए रखना मान लिया जाता है तो इसे बढ़ाएँ।"
+        "description": "केवल स्वचालित मोड में: शॉर्टकट को कितनी देर (मिलीसेकंड में) दबाए रखना होगा ताकि उसे टैप के बजाय दबाए रखना माना जाए। यदि थोड़ी देर दबाए रखने के बाद भी रिकॉर्डिंग चलती रह जाती है तो इसे कम करें; यदि जानबूझकर किए गए टैप को दबाए रखना मान लिया जाता है तो इसे बढ़ाएँ।",
+        "voiceInstructionsDescription": "Voice Instructions mode: minimum time (in milliseconds) to hold the shortcut for a spoken instruction. A shorter press finishes dictation."
       },
       "reliablePaste": {
         "title": "भरोसेमंद पेस्ट (Beta)",
@@ -955,6 +959,8 @@
     "pasteBlockedElevated": "खुला हुआ ऐप्लिकेशन एडमिनिस्ट्रेटर के रूप में चल रहा है, इसलिए Handy उसमें पेस्ट नहीं कर सकता। आप इतिहास से ट्रांसक्रिप्ट कॉपी कर सकते हैं।",
     "postProcessFailedTitle": "पोस्ट प्रोसेस के बिना पेस्ट किया गया",
     "postProcessFailed": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए ट्रांसक्रिप्ट जैसा था वैसा ही पेस्ट किया गया।",
+    "voiceInstructionFailedTitle": "Voice Edit Not Applied",
+    "voiceInstructionFailed": "A spoken instruction could not be applied. Its fragment was kept without that edit.",
     "filePostProcessFailedTitle": "पोस्ट प्रोसेस के बिना ट्रांसक्राइब किया गया",
     "filePostProcessFailed": "पोस्ट प्रोसेस पूरा नहीं हुआ, इसलिए ट्रांसक्रिप्ट जैसा था वैसा ही सहेजा गया।",
     "fileTranscriptionFailedTitle": "फ़ाइल का ट्रांसक्रिप्शन नहीं हो सका",
@@ -983,7 +989,8 @@
   "overlay": {
     "transcribing": "ट्रांसक्राइब हो रहा है...",
     "processing": "प्रोसेस हो रहा है...",
-    "loadingModel": "मॉडल लोड हो रहा है..."
+    "loadingModel": "मॉडल लोड हो रहा है...",
+    "instruction": "Instruction"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",

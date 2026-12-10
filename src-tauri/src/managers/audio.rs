@@ -489,6 +489,8 @@ pub struct AudioRecordingManager {
     /// VAD-passed frames for live streaming, via a shared `StreamRouter`
     /// (captured directly, not via Tauri state — see its docs).
     on_audio: AudioFrameCallback,
+    /// Segmented voice instructions share the continuous capture callback.
+    voice_instructions: Arc<crate::voice_instructions::VoiceInstructions>,
     is_open: Arc<Mutex<bool>>,
     is_recording: Arc<Mutex<bool>>,
     mute_state: Arc<Mutex<MuteState>>,
@@ -533,7 +535,13 @@ impl AudioRecordingManager {
             let app_handle = app.clone();
             Arc::new(move |levels| utils::emit_levels(&app_handle, &levels))
         };
-        let on_audio: AudioFrameCallback = Arc::new(move |frame| stream_router.feed(frame));
+        let voice_instructions = Arc::new(crate::voice_instructions::VoiceInstructions::default());
+        let voice_capture = Arc::clone(&voice_instructions);
+        let on_audio: AudioFrameCallback = Arc::new(move |frame| {
+            if !voice_capture.feed(frame, Instant::now()) {
+                stream_router.feed(frame);
+            }
+        });
 
         let manager = Self {
             state: Arc::new(Mutex::new(RecordingState::Idle)),
@@ -546,6 +554,7 @@ impl AudioRecordingManager {
             airpods_mode: Arc::new(AtomicBool::new(settings.airpods_mode)),
             on_levels,
             on_audio,
+            voice_instructions,
             is_open: Arc::new(Mutex::new(false)),
             is_recording: Arc::new(Mutex::new(false)),
             mute_state: Arc::new(Mutex::new(MuteState::default())),
@@ -1323,10 +1332,15 @@ impl AudioRecordingManager {
         self.recording_active.load(Ordering::SeqCst)
     }
 
+    pub(crate) fn voice_instructions(&self) -> &Arc<crate::voice_instructions::VoiceInstructions> {
+        &self.voice_instructions
+    }
+
     /// Cancel any ongoing recording without returning audio samples
     pub fn cancel_recording(&self) {
         self.invalidate_recording_readiness();
         self.cancel_generation.fetch_add(1, Ordering::AcqRel);
+        self.voice_instructions.cancel();
         let mut state = self.state.lock().unwrap();
 
         match *state {

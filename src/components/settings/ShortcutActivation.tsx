@@ -37,6 +37,15 @@ export const ShortcutActivationSetting: React.FC<ShortcutActivationProps> =
           "settings.general.shortcutActivation.descriptions.toggle",
         ),
       },
+      {
+        value: "voice_instructions",
+        label: t(
+          "settings.general.shortcutActivation.options.voiceInstructions",
+        ),
+        description: t(
+          "settings.general.shortcutActivation.descriptions.voice_instructions",
+        ),
+      },
     ];
 
     const selected = (getSetting("shortcut_activation") ||
@@ -45,7 +54,11 @@ export const ShortcutActivationSetting: React.FC<ShortcutActivationProps> =
     return (
       <SettingContainer
         title={t("settings.general.shortcutActivation.title")}
-        description={t("settings.general.shortcutActivation.description")}
+        description={t(
+          selected === "voice_instructions"
+            ? "settings.general.shortcutActivation.descriptions.voice_instructions"
+            : "settings.general.shortcutActivation.description",
+        )}
         descriptionMode={descriptionMode}
         grouped={grouped}
       >

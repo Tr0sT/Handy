@@ -205,6 +205,9 @@ pub enum ShortcutActivation {
     /// (`hold_threshold_ms`).
     #[default]
     HoldOrToggle,
+    /// Tap to start or stop; hold during recording to dictate an instruction
+    /// for the preceding fragment, then release to resume normal dictation.
+    VoiceInstructions,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
