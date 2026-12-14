@@ -813,7 +813,7 @@ pub fn tray_enabled_for(app: &AppHandle) -> bool {
 /// Whether this launch starts as if the window had been closed. The setting needs
 /// somewhere to live (tray, or macOS Dock); `--start-hidden` always applies.
 pub fn starts_hidden(settings: &settings::AppSettings, cli: &crate::cli::CliArgs) -> bool {
-    if cli.start_hidden {
+    if cli.starts_hidden() {
         return true;
     }
     settings.start_hidden && (cfg!(target_os = "macos") || tray_enabled(settings, cli))
@@ -920,6 +920,18 @@ mod startup_tests {
     fn start_hidden_flag_is_honored_without_tray() {
         assert!(case(false, false, false, true));
         assert!(case(true, false, true, true));
+    }
+
+    #[test]
+    fn compositor_press_starts_hidden_without_tray() {
+        let mut settings = get_default_settings();
+        settings.show_tray_icon = false;
+        settings.start_hidden = false;
+        let cli = CliArgs {
+            transcription_press: true,
+            ..Default::default()
+        };
+        assert!(starts_hidden(&settings, &cli));
     }
 
     #[test]

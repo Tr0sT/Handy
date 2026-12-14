@@ -58,7 +58,7 @@ struct PendingRelease {
     /// When the key actually went up. The hold duration is measured to this
     /// instant, not to the grace expiry.
     released_at: Instant,
-    /// Holds at least this long stop recording; shorter ones lock it on.
+    /// Threshold for the active mode's hold-versus-tap decision.
     /// Push-to-talk passes zero so every release stops.
     hold_threshold: Duration,
 }
@@ -78,6 +78,7 @@ struct PendingPress {
     /// within the threshold (a tap). An unlocked pending press is a key we
     /// believe is still held.
     locked: bool,
+    voice_instructions: bool,
 }
 
 impl PendingPress {
@@ -106,6 +107,19 @@ struct Hold {
     /// ignored. Always set for toggle; set for hold-or-toggle once a release
     /// has been classified as a tap.
     locked: bool,
+    /// Keep a live session consistent with the capture mode it started in,
+    /// even if the user changes shortcut settings before it finishes.
+    voice_instructions: bool,
+}
+
+/// A physical key held in voice-instruction mode. The first activation only
+/// starts recording; later presses tentatively record an instruction until
+/// their real release tells a short stop tap from a spoken instruction.
+struct VoiceHold {
+    binding_id: String,
+    pressed_at: Instant,
+    hold_threshold: Duration,
+    instruction: bool,
 }
 
 /// What to do with an input that arrives while the pipeline is busy
@@ -131,10 +145,10 @@ fn classify_busy_input(
     use ShortcutActivation::*;
     match (mode, is_pressed, remembered) {
         // Toggle: presses alternate remember/forget to preserve parity.
-        (Toggle, true, Some(_)) => BusyAction::Forget,
-        (Toggle, true, None) => BusyAction::Remember,
+        (Toggle | VoiceInstructions, true, Some(_)) => BusyAction::Forget,
+        (Toggle | VoiceInstructions, true, None) => BusyAction::Remember,
         // Toggle mode ignores releases.
-        (Toggle, false, _) => BusyAction::Ignore,
+        (Toggle | VoiceInstructions, false, _) => BusyAction::Ignore,
         // Hold modes: a press while busy means the user is holding the key —
         // start as soon as the pipeline drains. A press on a queued tap stops
         // it (parity); a press while the key is already down is a repeat.
@@ -162,7 +176,7 @@ struct InputEvent {
     hotkey_string: String,
     is_pressed: bool,
     mode: ShortcutActivation,
-    /// Hold-or-toggle: minimum press duration that counts as a hold.
+    /// Minimum press duration that counts as a hold, including an instruction.
     hold_threshold: Duration,
     /// External triggers (SIGUSR2, CLI flags) rather than physical keys.
     /// They fire on every edge by design and must never be debounced —
@@ -182,7 +196,9 @@ impl InputEvent {
     /// The hold duration at or above which a release stops recording.
     fn effective_hold_threshold(&self) -> Duration {
         match self.mode {
-            ShortcutActivation::HoldOrToggle => self.hold_threshold,
+            ShortcutActivation::HoldOrToggle | ShortcutActivation::VoiceInstructions => {
+                self.hold_threshold
+            }
             // Every release stops; toggle never defers releases at all.
             ShortcutActivation::PushToTalk | ShortcutActivation::Toggle => Duration::ZERO,
         }
@@ -201,6 +217,12 @@ enum Effect {
     Stop {
         binding_id: String,
         hotkey_string: String,
+    },
+    BeginInstruction {
+        at: Instant,
+    },
+    FinishInstruction {
+        at: Instant,
     },
 }
 
@@ -246,19 +268,22 @@ fn classify_ptt_event(
 /// remember/forget, cancel, drain). Produces [`Effect`]s instead of touching
 /// the app, so unit tests exercise the real production logic.
 ///
-/// All three activation modes run through one machine. A recording starts on
+/// All activation modes run through one machine. A recording starts on
 /// key-down in every mode; what differs is how it ends:
 ///
 /// * push-to-talk — every release stops (hold threshold of zero)
 /// * toggle — releases are ignored, the next press stops (locked from the start)
 /// * hold-or-toggle — a release after a long hold stops; a release after a
 ///   short tap locks the session, and the next press stops
+/// * voice instructions — the first press locks recording on; later holds
+///   record instructions, while a later short tap stops the whole session
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
     pending_press: Option<PendingPress>,
+    voice_hold: Option<VoiceHold>,
 }
 
 impl CoordinatorState {
@@ -269,12 +294,28 @@ impl CoordinatorState {
             last_press: None,
             pending_release: None,
             pending_press: None,
+            voice_hold: None,
         }
     }
 
     /// Deadline of the deferred release, if any — drives `recv_timeout`.
     fn grace_deadline(&self) -> Option<Instant> {
         self.pending_release.as_ref().map(|p| p.deadline)
+    }
+
+    /// Queued input can outlive a grace timer while a slow start effect opens
+    /// the microphone. Expire by the next edge's observed time before reading
+    /// that edge, so a later real press cannot look like an X11 repeat merely
+    /// because both events were waiting in the coordinator's channel.
+    fn expire_release_before(&mut self, received_at: Instant) -> Option<Effect> {
+        if self
+            .grace_deadline()
+            .is_some_and(|deadline| received_at >= deadline)
+        {
+            self.on_grace_expired()
+        } else {
+            None
+        }
     }
 
     /// Whether the current session (recording, or remembered for the drain)
@@ -290,6 +331,31 @@ impl CoordinatorState {
     }
 
     fn on_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
+        // External triggers have no matching key-up: retain their immediate
+        // toggle semantics even during a voice-instruction session. A held
+        // physical key finishes under the mode/threshold it began with if a
+        // setting changes before its release.
+        let voice_mode = match self.stage {
+            Stage::Recording(_) => self
+                .hold
+                .as_ref()
+                .is_some_and(|hold| hold.voice_instructions),
+            Stage::Processing => self.pending_press.as_ref().map_or(
+                input.mode == ShortcutActivation::VoiceInstructions,
+                |pending| pending.voice_instructions,
+            ),
+            Stage::Idle => input.mode == ShortcutActivation::VoiceInstructions,
+        };
+        if !input.external
+            && (voice_mode
+                || self
+                    .voice_hold
+                    .as_ref()
+                    .is_some_and(|hold| hold.binding_id == input.binding_id))
+        {
+            return self.on_voice_input(input, now);
+        }
+
         let pending_release_binding = self
             .pending_release
             .as_ref()
@@ -367,6 +433,7 @@ impl CoordinatorState {
                     self.pending_press = Some(PendingPress {
                         // Toggle never ends on a release: locked from the start.
                         locked: input.mode == ShortcutActivation::Toggle,
+                        voice_instructions: false,
                         binding_id: input.binding_id,
                         hotkey_string: input.hotkey_string,
                         pressed_at: now,
@@ -393,6 +460,7 @@ impl CoordinatorState {
                         input.hotkey_string,
                         now,
                         locked,
+                        false,
                     ));
                 }
                 Stage::Recording(id) if id == &input.binding_id => {
@@ -423,11 +491,122 @@ impl CoordinatorState {
         None
     }
 
+    fn on_voice_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
+        // A different binding must not end an instruction or steal a queued
+        // start, including when its release happens during the grace window.
+        let claimed = match &self.stage {
+            Stage::Recording(id) => Some(id.as_str()),
+            Stage::Processing => self.pending_press.as_ref().map(|p| p.binding_id.as_str()),
+            Stage::Idle => None,
+        };
+        if claimed.is_some_and(|id| id != input.binding_id)
+            || self
+                .voice_hold
+                .as_ref()
+                .is_some_and(|hold| hold.binding_id != input.binding_id)
+        {
+            return None;
+        }
+
+        if !input.is_pressed {
+            if let Some(hold) = &self.voice_hold {
+                // Duplicate key-ups must not shorten the X11 repeat grace or
+                // replace the original audio boundary with a later timestamp.
+                if self.pending_release.is_none() {
+                    self.pending_release = Some(PendingRelease {
+                        binding_id: input.binding_id,
+                        hotkey_string: input.hotkey_string,
+                        deadline: now + RELEASE_GRACE,
+                        released_at: now,
+                        hold_threshold: hold.hold_threshold,
+                    });
+                }
+            }
+            return None;
+        }
+
+        if self.voice_hold.is_some() {
+            // Both native key repeats and X11 release/press pairs belong to
+            // the same hold. Neither may start another segment or flip a
+            // remembered start while the previous session is processing.
+            self.pending_release = None;
+            return None;
+        }
+
+        if self
+            .last_press
+            .is_some_and(|at| now.saturating_duration_since(at) < DEBOUNCE)
+        {
+            return None;
+        }
+        self.last_press = Some(now);
+        self.voice_hold = Some(VoiceHold {
+            binding_id: input.binding_id.clone(),
+            pressed_at: now,
+            hold_threshold: input.hold_threshold,
+            instruction: matches!(self.stage, Stage::Recording(_)),
+        });
+
+        match self.stage {
+            Stage::Idle => {
+                Some(self.begin_recording(input.binding_id, input.hotkey_string, now, true, true))
+            }
+            Stage::Recording(_) => {
+                // Capture from key-down, before knowing whether this is a
+                // hold. Waiting for the threshold would lose the beginning
+                // of a spoken instruction. A stop tap discards this tentative
+                // instruction when the whole-session stop effect runs.
+                Some(Effect::BeginInstruction { at: now })
+            }
+            Stage::Processing => {
+                let remembered = self.pending_press.as_ref().map(|p| p.remembered());
+                match classify_busy_input(true, ShortcutActivation::VoiceInstructions, remembered) {
+                    BusyAction::Remember => {
+                        self.pending_press = Some(PendingPress {
+                            binding_id: input.binding_id,
+                            hotkey_string: input.hotkey_string,
+                            pressed_at: now,
+                            locked: true,
+                            voice_instructions: true,
+                        });
+                    }
+                    BusyAction::Forget => self.pending_press = None,
+                    BusyAction::Ignore => {}
+                }
+                None
+            }
+        }
+    }
+
     /// The `RELEASE_GRACE` window elapsed with no cancelling press arriving:
     /// resolve the deferred release against whatever that binding's key was
     /// holding — the live recording, or a press remembered while busy.
     fn on_grace_expired(&mut self) -> Option<Effect> {
         let pending = self.pending_release.take()?;
+        if self
+            .voice_hold
+            .as_ref()
+            .is_some_and(|hold| hold.binding_id == pending.binding_id)
+        {
+            let hold = self.voice_hold.take()?;
+            // The initial activation (including a queued busy activation)
+            // never stops recording, however long the user holds it.
+            if !hold.instruction
+                || !matches!(&self.stage, Stage::Recording(id) if *id == pending.binding_id)
+            {
+                return None;
+            }
+            if pending
+                .released_at
+                .saturating_duration_since(hold.pressed_at)
+                < hold.hold_threshold
+            {
+                return Some(self.begin_processing(pending.binding_id, pending.hotkey_string));
+            }
+            return Some(Effect::FinishInstruction {
+                at: pending.released_at,
+            });
+        }
         match &self.stage {
             Stage::Recording(id) if *id == pending.binding_id => self.finish_hold(
                 pending.binding_id,
@@ -502,6 +681,7 @@ impl CoordinatorState {
 
     fn on_cancel(&mut self, recording_was_active: bool) {
         self.pending_release = None;
+        self.voice_hold = None;
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
         self.pending_press = None;
@@ -527,15 +707,33 @@ impl CoordinatorState {
             pending.hotkey_string,
             pending.pressed_at,
             pending.locked,
+            pending.voice_instructions,
         ))
     }
 
     /// Reconcile the optimistic `Stage::Recording` after the executor reports
     /// whether recording actually began (microphone access can be denied).
-    fn on_start_result(&mut self, binding_id: &str, started: bool) {
-        if !started && matches!(&self.stage, Stage::Recording(id) if id == binding_id) {
-            self.stage = Stage::Idle;
-            self.hold = None;
+    fn on_start_result(&mut self, binding_id: &str, started: bool, voice_instructions: bool) {
+        if matches!(&self.stage, Stage::Recording(id) if id == binding_id) {
+            if started {
+                // A queued activation starts later, under the settings that
+                // actions::start actually used. Thereafter the capture's mode
+                // stays fixed for this recording, including external starts.
+                if let Some(hold) = &mut self.hold {
+                    hold.voice_instructions = voice_instructions;
+                    if voice_instructions {
+                        hold.locked = true;
+                    }
+                }
+                if !voice_instructions && self.voice_hold.take().is_some() {
+                    self.pending_release = None;
+                }
+            } else {
+                self.stage = Stage::Idle;
+                self.hold = None;
+                self.voice_hold = None;
+                self.pending_release = None;
+            }
         }
     }
 
@@ -548,9 +746,14 @@ impl CoordinatorState {
         hotkey_string: String,
         pressed_at: Instant,
         locked: bool,
+        voice_instructions: bool,
     ) -> Effect {
         self.stage = Stage::Recording(binding_id.clone());
-        self.hold = Some(Hold { pressed_at, locked });
+        self.hold = Some(Hold {
+            pressed_at,
+            locked,
+            voice_instructions,
+        });
         Effect::Start {
             binding_id,
             hotkey_string,
@@ -560,6 +763,8 @@ impl CoordinatorState {
     fn begin_processing(&mut self, binding_id: String, hotkey_string: String) -> Effect {
         self.stage = Stage::Processing;
         self.hold = None;
+        self.voice_hold = None;
+        self.pending_release = None;
         Effect::Stop {
             binding_id,
             hotkey_string,
@@ -619,6 +824,9 @@ impl TranscriptionCoordinator {
                             // effect (first-activation mic init) cannot turn a
                             // tap into a hold (#2089).
                             let now = input.received_at;
+                            if let Some(effect) = state.expire_release_before(now) {
+                                run_effect(&app, &mut state, effect);
+                            }
                             if let Some(effect) = state.on_input(input, now) {
                                 run_effect(&app, &mut state, effect);
                             }
@@ -655,7 +863,7 @@ impl TranscriptionCoordinator {
     }
 
     /// Send a keyboard input event for a transcribe binding. `hold_threshold`
-    /// only matters for [`ShortcutActivation::HoldOrToggle`].
+    /// matters for hold-or-toggle and voice-instruction activation.
     pub fn send_input(
         &self,
         binding_id: &str,
@@ -664,51 +872,54 @@ impl TranscriptionCoordinator {
         mode: ShortcutActivation,
         hold_threshold: Duration,
     ) {
-        self.send(
+        self.send_input_at(
             binding_id,
             hotkey_string,
             is_pressed,
             mode,
             hold_threshold,
-            false,
+            Instant::now(),
         );
     }
 
-    /// Send an external trigger (SIGUSR2, CLI flag). Always a toggle press,
-    /// always exempt from debounce — see [`InputEvent::external`].
-    pub fn send_external_input(&self, binding_id: &str, source: &str) {
-        self.send(
-            binding_id,
-            source,
-            true,
-            ShortcutActivation::Toggle,
-            Duration::ZERO,
-            true,
-        );
-    }
-
-    fn send(
+    /// Forward an edge observed earlier, such as a compositor CLI event
+    /// buffered while the application initialized its recording managers.
+    pub(crate) fn send_input_at(
         &self,
         binding_id: &str,
         hotkey_string: &str,
         is_pressed: bool,
         mode: ShortcutActivation,
         hold_threshold: Duration,
-        external: bool,
+        received_at: Instant,
     ) {
-        if self
-            .tx
-            .send(Command::Input(InputEvent {
-                binding_id: binding_id.to_string(),
-                hotkey_string: hotkey_string.to_string(),
-                is_pressed,
-                mode,
-                hold_threshold,
-                external,
-                received_at: Instant::now(),
-            }))
-            .is_err()
-        {
+        self.send(InputEvent {
+            binding_id: binding_id.to_string(),
+            hotkey_string: hotkey_string.to_string(),
+            is_pressed,
+            mode,
+            hold_threshold,
+            external: false,
+            received_at,
+        });
+    }
+
+    /// Send an external trigger (SIGUSR2, CLI flag). Always a toggle press,
+    /// always exempt from debounce — see [`InputEvent::external`].
+    pub fn send_external_input(&self, binding_id: &str, source: &str) {
+        self.send(InputEvent {
+            binding_id: binding_id.to_string(),
+            hotkey_string: source.to_string(),
+            is_pressed: true,
+            mode: ShortcutActivation::Toggle,
+            hold_threshold: Duration::ZERO,
+            external: true,
+            received_at: Instant::now(),
+        });
+    }
+
+    fn send(&self, input: InputEvent) {
+        if self.tx.send(Command::Input(input)).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }
@@ -739,7 +950,11 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
             hotkey_string,
         } => {
             let started = start(app, &binding_id, &hotkey_string);
-            state.on_start_result(&binding_id, started);
+            let voice_instructions = started
+                && app
+                    .try_state::<Arc<AudioRecordingManager>>()
+                    .is_some_and(|audio| audio.voice_instructions().is_active());
+            state.on_start_result(&binding_id, started, voice_instructions);
             if started {
                 emit_recording_phase(app, RecordingPhase::Started);
             }
@@ -751,6 +966,8 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
             stop(app, &binding_id, &hotkey_string);
             emit_recording_phase(app, RecordingPhase::Stopped);
         }
+        Effect::BeginInstruction { at } => crate::actions::begin_voice_instruction(app, at),
+        Effect::FinishInstruction { at } => crate::actions::finish_voice_instruction(app, at),
     }
 }
 
@@ -991,6 +1208,9 @@ mod tests {
             match effect {
                 Some(Effect::Start { .. }) => starts += 1,
                 Some(Effect::Stop { .. }) => stops += 1,
+                Some(Effect::BeginInstruction { .. } | Effect::FinishInstruction { .. }) => {
+                    panic!("push-to-talk must never enter voice-instruction mode")
+                }
                 None => {}
             }
         }
@@ -1274,7 +1494,7 @@ mod tests {
         let effect = state.on_input(ptt_input(true), Instant::now());
         assert!(matches!(effect, Some(Effect::Start { .. })));
 
-        state.on_start_result(BINDING, false);
+        state.on_start_result(BINDING, false, false);
         assert_eq!(state.stage, Stage::Idle);
     }
 
@@ -1733,5 +1953,400 @@ mod tests {
             "held 400ms since the real key-down: must stop, not lock"
         );
         assert_eq!(state.stage, Stage::Processing);
+    }
+
+    fn voice_input(is_pressed: bool) -> InputEvent {
+        input(ShortcutActivation::VoiceInstructions, is_pressed)
+    }
+
+    fn start_voice_recording(state: &mut CoordinatorState, at: Instant) {
+        assert!(matches!(
+            state.on_input(voice_input(true), at),
+            Some(Effect::Start { .. })
+        ));
+        assert!(state.on_input(voice_input(false), at + ms(100)).is_none());
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.is_recording_locked());
+    }
+
+    #[test]
+    fn voice_instruction_short_stop_tap_finishes_session() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1000) })
+        );
+        assert!(state.on_input(voice_input(false), t0 + ms(1100)).is_none());
+        assert!(matches!(
+            state.on_grace_expired(),
+            Some(Effect::Stop { .. })
+        ));
+        assert_eq!(state.stage, Stage::Processing);
+        assert!(state.voice_hold.is_none());
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn voice_instruction_multiple_holds_resume_dictation_at_real_release() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+
+        for offset in [1000, 3000, 5000] {
+            let pressed = t0 + ms(offset);
+            let released = pressed + HOLD_THRESHOLD;
+            assert_eq!(
+                state.on_input(voice_input(true), pressed),
+                Some(Effect::BeginInstruction { at: pressed })
+            );
+            assert!(state.on_input(voice_input(false), released).is_none());
+            assert_eq!(state.grace_deadline(), Some(released + RELEASE_GRACE));
+            assert_eq!(
+                state.on_grace_expired(),
+                Some(Effect::FinishInstruction { at: released })
+            );
+            assert!(state.is_recording_locked());
+            assert!(state.voice_hold.is_none());
+        }
+    }
+
+    #[test]
+    fn voice_instruction_grace_does_not_turn_short_stop_tap_into_hold() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        // 299ms + 50ms grace exceeds the 300ms threshold, but only the
+        // actual edge-to-edge duration determines whether this was a tap.
+        state.on_input(voice_input(false), t0 + ms(1299));
+        assert!(matches!(
+            state.on_grace_expired(),
+            Some(Effect::Stop { .. })
+        ));
+    }
+
+    #[test]
+    fn voice_instruction_initial_activation_can_be_held_without_stopping() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        assert!(matches!(
+            state.on_input(voice_input(true), t0),
+            Some(Effect::Start { .. })
+        ));
+        // Native repeats can arrive well outside the debounce interval.
+        assert!(state.on_input(voice_input(true), t0 + ms(500)).is_none());
+        assert!(state.on_input(voice_input(false), t0 + ms(2000)).is_none());
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.is_recording_locked());
+        assert!(state.voice_hold.is_none());
+    }
+
+    #[test]
+    fn voice_instruction_x11_repeats_keep_initial_and_instruction_holds_intact() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        state.on_input(voice_input(true), t0);
+        for offset in [500, 600, 700] {
+            assert!(state
+                .on_input(voice_input(false), t0 + ms(offset))
+                .is_none());
+            assert!(state
+                .on_input(voice_input(true), t0 + ms(offset + 2))
+                .is_none());
+            assert!(state.grace_deadline().is_none());
+        }
+        state.on_input(voice_input(false), t0 + ms(800));
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.is_recording_locked());
+
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1000) })
+        );
+        for offset in [1500, 1600, 1700] {
+            assert!(state
+                .on_input(voice_input(false), t0 + ms(offset))
+                .is_none());
+            assert!(state
+                .on_input(voice_input(true), t0 + ms(offset + 2))
+                .is_none());
+            assert!(state.grace_deadline().is_none());
+        }
+        state.on_input(voice_input(false), t0 + ms(1800));
+        assert_eq!(
+            state.on_grace_expired(),
+            Some(Effect::FinishInstruction { at: t0 + ms(1800) })
+        );
+        assert!(state.is_recording_locked());
+    }
+
+    #[test]
+    fn voice_instruction_duplicate_release_preserves_audio_boundary() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1500));
+        assert!(state.on_input(voice_input(false), t0 + ms(1520)).is_none());
+        assert_eq!(state.grace_deadline(), Some(t0 + ms(1550)));
+        assert_eq!(
+            state.on_grace_expired(),
+            Some(Effect::FinishInstruction { at: t0 + ms(1500) })
+        );
+        assert!(state.on_input(voice_input(false), t0 + ms(1600)).is_none());
+        assert!(state.grace_deadline().is_none());
+    }
+
+    #[test]
+    fn voice_instruction_other_binding_cannot_split_held_instruction() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1500));
+
+        for is_pressed in [true, false] {
+            let mut foreign = voice_input(is_pressed);
+            foreign.binding_id = OTHER_BINDING.to_string();
+            assert!(state.on_input(foreign, t0 + ms(1510)).is_none());
+        }
+        assert_eq!(state.grace_deadline(), Some(t0 + ms(1550)));
+        assert_eq!(
+            state.on_grace_expired(),
+            Some(Effect::FinishInstruction { at: t0 + ms(1500) })
+        );
+    }
+
+    #[test]
+    fn voice_instruction_cancel_discards_deferred_release_and_all_hold_state() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1500));
+        state.on_cancel(true);
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.voice_hold.is_none());
+        assert_eq!(state.stage, Stage::Idle);
+        assert!(state.on_input(voice_input(false), t0 + ms(1600)).is_none());
+        assert!(matches!(
+            state.on_input(voice_input(true), t0 + ms(2000)),
+            Some(Effect::Start { .. })
+        ));
+    }
+
+    #[test]
+    fn voice_instruction_external_toggle_stops_even_during_release_grace() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1500));
+        assert!(matches!(
+            state.on_input(toggle_input(true), t0 + ms(1510)),
+            Some(Effect::Stop { .. })
+        ));
+        assert_eq!(state.stage, Stage::Processing);
+        assert!(state.voice_hold.is_none());
+        assert!(state.on_grace_expired().is_none());
+        // Every external edge still counts even inside the debounce window.
+        assert!(state.on_input(toggle_input(true), t0 + ms(1511)).is_none());
+        assert!(state.on_input(toggle_input(true), t0 + ms(1512)).is_none());
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn voice_instruction_busy_hold_queues_one_locked_start_despite_repeats() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        assert!(state.is_locked());
+        assert!(state.on_input(voice_input(true), t0 + ms(1400)).is_none());
+        state.on_input(voice_input(false), t0 + ms(1500));
+        assert!(state.on_input(voice_input(true), t0 + ms(1502)).is_none());
+        assert!(state.grace_deadline().is_none());
+        state.on_input(voice_input(false), t0 + ms(1600));
+        assert!(state.on_grace_expired().is_none());
+
+        assert!(matches!(
+            state.on_processing_finished(),
+            Some(Effect::Start { .. })
+        ));
+        assert!(state.is_recording_locked());
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(2000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(2000) })
+        );
+    }
+
+    #[test]
+    fn voice_instruction_busy_activation_release_after_drain_never_stops() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        assert!(matches!(
+            state.on_processing_finished(),
+            Some(Effect::Start { .. })
+        ));
+        state.on_input(voice_input(false), t0 + ms(2000));
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.is_recording_locked());
+    }
+
+    #[test]
+    fn voice_instruction_two_busy_taps_net_noop_without_repeat_rearming() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1100));
+        assert!(state.on_grace_expired().is_none());
+        state.on_input(voice_input(true), t0 + ms(1500));
+        assert!(state.pending_press.is_none());
+        assert!(state.on_input(voice_input(true), t0 + ms(1900)).is_none());
+        assert!(state.pending_press.is_none());
+        assert!(state.on_processing_finished().is_none());
+        state.on_input(voice_input(false), t0 + ms(2000));
+        assert!(state.on_grace_expired().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn voice_instruction_cancel_busy_activation_does_not_restart_recording() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        drive_into_processing(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1100));
+        state.on_cancel(false);
+        assert!(state.voice_hold.is_none());
+        assert!(state.on_grace_expired().is_none());
+        assert!(state.on_processing_finished().is_none());
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn voice_instruction_failed_start_clears_initial_key_state() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        state.on_input(voice_input(true), t0);
+        state.on_start_result(BINDING, false, false);
+        assert!(state.voice_hold.is_none());
+        assert_eq!(state.stage, Stage::Idle);
+        assert!(matches!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::Start { .. })
+        ));
+    }
+
+    #[test]
+    fn voice_instruction_held_key_keeps_original_mode_and_threshold() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        let mut release = input(ShortcutActivation::Toggle, false);
+        release.hold_threshold = ms(2000);
+        state.on_input(release, t0 + ms(1500));
+        assert_eq!(
+            state.on_grace_expired(),
+            Some(Effect::FinishInstruction { at: t0 + ms(1500) })
+        );
+    }
+
+    #[test]
+    fn voice_instruction_session_keeps_mode_after_settings_change() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        assert_eq!(
+            state.on_input(input(ShortcutActivation::Toggle, true), t0 + ms(1000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1000) })
+        );
+        state.on_input(input(ShortcutActivation::Toggle, false), t0 + ms(1500));
+        assert_eq!(
+            state.on_grace_expired(),
+            Some(Effect::FinishInstruction { at: t0 + ms(1500) })
+        );
+        assert!(state.is_recording_locked());
+    }
+
+    #[test]
+    fn ordinary_session_cannot_enter_voice_mode_after_settings_change() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        state.on_input(input(ShortcutActivation::Toggle, true), t0);
+        assert!(matches!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::Stop { .. })
+        ));
+    }
+
+    #[test]
+    fn delayed_voice_input_expires_initial_release_before_next_real_press() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        state.on_input(voice_input(true), t0);
+        state.on_input(voice_input(false), t0 + ms(100));
+        // The microphone start was slow, leaving both events in the channel.
+        // The shell processes the deadline before the next observed edge.
+        assert!(state.expire_release_before(t0 + ms(1000)).is_none());
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1000) })
+        );
+    }
+
+    #[test]
+    fn delayed_voice_input_finishes_previous_instruction_before_beginning_next() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        start_voice_recording(&mut state, t0);
+        state.on_input(voice_input(true), t0 + ms(1000));
+        state.on_input(voice_input(false), t0 + ms(1500));
+        assert_eq!(
+            state.expire_release_before(t0 + ms(1700)),
+            Some(Effect::FinishInstruction { at: t0 + ms(1500) })
+        );
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(1700)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1700) })
+        );
+    }
+
+    #[test]
+    fn voice_start_reconciles_mode_with_actual_capture() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        // External activation still creates the configured voice capture.
+        state.on_input(toggle_input(true), t0);
+        state.on_start_result(BINDING, true, true);
+        assert_eq!(
+            state.on_input(voice_input(true), t0 + ms(1000)),
+            Some(Effect::BeginInstruction { at: t0 + ms(1000) })
+        );
+        assert!(matches!(
+            state.on_input(toggle_input(true), t0 + ms(1500)),
+            Some(Effect::Stop { .. })
+        ));
+
+        // A voice-mode press queued earlier may begin an ordinary capture
+        // after the user changes settings while waiting for the pipeline.
+        state.on_input(voice_input(true), t0 + ms(2000));
+        state.on_processing_finished();
+        state.on_start_result(BINDING, true, false);
+        assert!(state.voice_hold.is_none());
+        assert!(matches!(
+            state.on_input(input(ShortcutActivation::Toggle, true), t0 + ms(3000)),
+            Some(Effect::Stop { .. })
+        ));
     }
 }

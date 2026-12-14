@@ -54,7 +54,7 @@ fn harness(policy: VadPolicy) -> Harness {
     let fed = Arc::new(Mutex::new(Vec::new()));
     let on_audio: AudioFrameCallback = {
         let fed = Arc::clone(&fed);
-        Arc::new(move |frame: &[f32]| fed.lock().unwrap().extend_from_slice(frame))
+        Arc::new(move |frame: &[f32], _| fed.lock().unwrap().extend_from_slice(frame))
     };
     let on_levels: LevelCallback = Arc::new(|_| {});
     let (ready_tx, ready) = mpsc::channel();
@@ -76,6 +76,7 @@ fn harness(policy: VadPolicy) -> Harness {
 
 fn chunk(samples: &[f32], valid_frames: usize) -> AudioChunk<'_> {
     AudioChunk {
+        captured_at: std::time::Instant::now(),
         samples,
         sample_rate: 16_000,
         channels: 1,

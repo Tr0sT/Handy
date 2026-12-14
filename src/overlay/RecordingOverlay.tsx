@@ -47,6 +47,9 @@ const RecordingOverlay: React.FC = () => {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
   const [state, setState] = useState<OverlayState>("recording");
+  // This is a phase within one continuous recording. Changing it must not
+  // replay the microphone arming animation or reset the waveform/timer.
+  const [voiceInstruction, setVoiceInstruction] = useState(false);
   // `Stream::play()` returning does not mean hardware callbacks are flowing.
   // Stay visually in an arming state until the backend processes the first
   // actual microphone sample chunk.
@@ -102,6 +105,7 @@ const RecordingOverlay: React.FC = () => {
       const unlistenShow = await listen("show-overlay", async (event) => {
         const overlayState = event.payload as OverlayState;
         clearTimeout(fadeTimerRef.current);
+        setVoiceInstruction(false);
         if (!isNoticeState(overlayState)) setNotice(null);
         // Reset synchronously before settings I/O. A fast microphone can emit
         // recording-ready while the awaits below are in flight; resetting after
@@ -140,6 +144,7 @@ const RecordingOverlay: React.FC = () => {
       const unlistenHide = await listen("hide-overlay", () => {
         setIsVisible(false);
         setCaptureReady(false);
+        setVoiceInstruction(false);
         // A notice keeps rendering while it fades. Dropping the transcript here
         // stops a later notice from showing an old session's text.
         clearTimeout(fadeTimerRef.current);
@@ -153,6 +158,11 @@ const RecordingOverlay: React.FC = () => {
         setElapsed(0);
         setCaptureReady(true);
       });
+
+      const unlistenInstruction = await listen<boolean>(
+        "voice-instruction-state",
+        (event) => setVoiceInstruction(event.payload),
+      );
 
       const unlistenLevel = await listen<number[]>("mic-level", (event) => {
         const newLevels = event.payload as number[];
@@ -208,6 +218,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenShow();
         unlistenHide();
         unlistenReady();
+        unlistenInstruction();
         unlistenLevel();
         unlistenStream();
         unlistenPhase();
@@ -278,6 +289,9 @@ const RecordingOverlay: React.FC = () => {
   const transcribingLabel = modelLoading
     ? t("overlay.loadingModel")
     : t("overlay.transcribing");
+  const instructionActive =
+    voiceInstruction && (state === "recording" || state === "streaming");
+  const instructionClass = instructionActive ? "cinstruction" : "";
 
   // ---- Shared building blocks (one visual language for every overlay form) ----
   const waveform = (
@@ -317,7 +331,16 @@ const RecordingOverlay: React.FC = () => {
       <div className="sbase-l">
         <span className={`sdot ${captureReady ? "ready" : "arming"}`} />
       </div>
-      {waveform}
+      {instructionActive ? (
+        <div className="sinstruction">
+          {waveform}
+          <span className="sinstruction-label" role="status">
+            {t("overlay.instruction")}
+          </span>
+        </div>
+      ) : (
+        waveform
+      )}
       <div className="sbase-r">
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
         {showCancel && cancelBtn}
@@ -383,7 +406,7 @@ const RecordingOverlay: React.FC = () => {
           key={session}
           className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
             isVisible ? "" : "leaving"
-          } ${noticeClass}`}
+          } ${noticeClass} ${instructionClass}`}
           style={liveNotice && !open ? { width: noticeWidth } : undefined}
           onClick={dismissNotice}
         >
@@ -443,7 +466,7 @@ const RecordingOverlay: React.FC = () => {
     >
       {noticeProbe}
       <div
-        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
+        className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass} ${instructionClass}`}
         style={shownNotice ? { width: noticeWidth } : undefined}
         onClick={dismissNotice}
       >

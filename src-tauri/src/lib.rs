@@ -8,6 +8,7 @@ mod catalog;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
+mod cloud_stt;
 mod commands;
 pub mod engine_supervisor;
 mod helpers;
@@ -30,9 +31,11 @@ mod signal_handle;
 mod system_languages;
 mod transcription_coordinator;
 mod transcription_hook;
+mod transcription_pipeline;
 mod tray;
 mod tray_i18n;
 mod utils;
+mod voice_instructions;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;
@@ -149,8 +152,9 @@ fn show_main_window(app: &AppHandle) {
 /// transition entirely; showing the window later promotes to Regular, which is
 /// the supported direction.
 ///
-/// Only a hidden start into the menu bar drops the Dock icon; with the tray off
-/// Handy lives in the Dock. Headless one-shot runs are left alone.
+/// A hidden start into the menu bar drops the Dock icon. A compositor key
+/// press also keeps focus in its target application; otherwise with the tray
+/// off Handy lives in the Dock. Headless one-shot runs are left alone.
 #[cfg(target_os = "macos")]
 fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     if headless_mode {
@@ -158,10 +162,15 @@ fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     }
 
     let cli_args = app.state::<CliArgs>().inner().clone();
+    if cli_args.transcription_release {
+        return;
+    }
     let settings = settings::get_settings(app.handle());
 
-    if tray::starts_hidden(&settings, &cli_args) && tray::tray_enabled(&settings, &cli_args) {
-        log::info!("Starting hidden in the menu bar: launching as Accessory (no Dock icon)");
+    if tray::starts_hidden(&settings, &cli_args)
+        && (tray::tray_enabled(&settings, &cli_args) || cli_args.transcription_press)
+    {
+        log::info!("Starting hidden: launching as Accessory (no Dock icon)");
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     }
 }
@@ -221,6 +230,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
+
+    // Initialize cloud STT auth managers and session state
+    let claude_auth_manager = Arc::new(cloud_stt::claude_auth::ClaudeAuthManager::new(app_handle));
+    app_handle.manage(claude_auth_manager);
+    let codex_auth_manager = Arc::new(cloud_stt::codex_auth::CodexAuthManager::new());
+    app_handle.manage(codex_auth_manager);
+    app_handle.manage(commands::cloud_stt::CloudSttSessionState(
+        std::sync::Mutex::new(None),
+    ));
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -604,7 +622,7 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     let mut times_ms: Vec<u64> = Vec::new();
     let mut text = String::new();
     for i in 0..runs {
-        // If the model's unload-timeout is "Immediately", transcribe() unloads
+        // If the model's unload-timeout is "Immediately", the benchmark unloads
         // the engine after each run; reload (untimed) so repeats keep working
         // and the inference timing below stays clean.
         if !tm.is_model_loaded() {
@@ -614,14 +632,24 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
             }
         }
         let t = Instant::now();
-        match tm.transcribe(samples.clone()) {
-            Ok(out) => text = out,
+        match tauri::async_runtime::block_on(tm.transcribe_audio(
+            samples.clone(),
+            &model_id,
+            false,
+            || false,
+        )) {
+            Ok(Some(out)) => text = out,
+            Ok(None) => {
+                eprintln!("error: transcription cancelled");
+                return 1;
+            }
             Err(e) => {
                 eprintln!("error: transcribe failed: {}", e);
                 return 1;
             }
         }
         times_ms.push(t.elapsed().as_millis() as u64);
+        tm.maybe_unload_immediately("CLI transcription");
     }
     let best_ms = times_ms.iter().copied().min().unwrap_or(0);
     let rtf = if best_ms > 0 {
@@ -661,34 +689,8 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     0
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run(cli_args: CliArgs) {
-    // Avoid ggml-metal residency-set teardown assertions when a native engine
-    // outlives the Tauri shutdown sequence (#1902). This must happen before
-    // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with HANDY_METAL_RESIDENCY=1.
-    #[cfg(target_os = "macos")]
-    if std::env::var("HANDY_METAL_RESIDENCY").as_deref() == Ok("1") {
-        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
-        // inherited value as well when explicitly opting back in.
-        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
-    } else {
-        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
-    }
-
-    // Pin glibc's dynamic mmap threshold before the first large allocation,
-    // so per-dictation transient buffers are returned to the OS on free
-    // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
-    memory::init_allocator();
-
-    // Detect portable mode before anything else
-    portable::init();
-
-    // Parse console logging directives from RUST_LOG, falling back to info-level logging
-    // when the variable is unset
-    let console_filter = build_console_filter();
-
-    let specta_builder = Builder::<tauri::Wry>::new()
+fn command_bindings() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             shortcut::change_binding,
             shortcut::reset_binding,
@@ -714,6 +716,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_paste_delay_after_ms_setting,
             shortcut::change_reliable_paste_setting,
             shortcut::change_paste_method_setting,
+            shortcut::change_direct_input_fallback_setting,
             shortcut::get_available_typing_tools,
             shortcut::change_typing_tool_setting,
             shortcut::change_external_script_path_setting,
@@ -820,6 +823,18 @@ pub fn run(cli_args: CliArgs) {
             commands::history::transcribe_file,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
+            commands::cloud_stt::get_claude_auth_state,
+            commands::cloud_stt::set_claude_access_token,
+            commands::cloud_stt::claude_logout,
+            commands::cloud_stt::import_claude_code_credentials,
+            commands::cloud_stt::get_codex_auth_state,
+            commands::cloud_stt::set_codex_access_token,
+            commands::cloud_stt::import_codex_credentials,
+            commands::cloud_stt::codex_logout,
+            commands::cloud_stt::start_cloud_stt,
+            commands::cloud_stt::stop_cloud_stt,
+            commands::cloud_stt::send_cloud_stt_audio,
+            commands::cloud_stt::is_cloud_stt_connected,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,
@@ -833,7 +848,58 @@ pub fn run(cli_args: CliArgs) {
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
             notices::NoticesChanged,
-        ]);
+        ])
+}
+
+#[test]
+fn generated_typescript_bindings_are_current() {
+    let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/bindings.ts");
+    let temporary = tempfile::NamedTempFile::new().unwrap();
+    command_bindings()
+        .export(
+            Typescript::default().bigint(BigIntExportBehavior::Number),
+            temporary.path(),
+        )
+        .unwrap();
+    let generated = std::fs::read_to_string(temporary.path()).unwrap();
+    if std::env::var_os("HANDY_UPDATE_BINDINGS").is_some() {
+        std::fs::write(&output, &generated).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(output).unwrap(),
+        generated,
+        "Run HANDY_UPDATE_BINDINGS=1 cargo test --lib generated_typescript_bindings_are_current"
+    );
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run(cli_args: CliArgs) {
+    // Avoid ggml-metal residency-set teardown assertions when a native engine
+    // outlives the Tauri shutdown sequence (#1902). This must happen before
+    // transcribe-cpp initializes its Metal device. Advanced users can restore
+    // upstream residency behavior with HANDY_METAL_RESIDENCY=1.
+    #[cfg(target_os = "macos")]
+    if std::env::var("HANDY_METAL_RESIDENCY").as_deref() == Ok("1") {
+        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
+        // inherited value as well when explicitly opting back in.
+        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
+    } else {
+        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
+    }
+
+    // Pin glibc's dynamic mmap threshold before the first large allocation,
+    // so per-dictation transient buffers are returned to the OS on free
+    // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
+    memory::init_allocator();
+
+    // Detect portable mode before anything else
+    portable::init();
+
+    // Parse console logging directives from RUST_LOG, falling back to info-level logging
+    // when the variable is unset
+    let console_filter = build_console_filter();
+
+    let specta_builder = command_bindings();
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
     specta_builder
@@ -914,7 +980,13 @@ pub fn run(cli_args: CliArgs) {
     // instance instead.
     if !headless_mode {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if args.iter().any(|a| a == "--toggle-transcription") {
+            if args.iter().any(|a| a == "--transcription-press") {
+                app.state::<signal_handle::TranscriptionKeyBridge>()
+                    .forward(app, true);
+            } else if args.iter().any(|a| a == "--transcription-release") {
+                app.state::<signal_handle::TranscriptionKeyBridge>()
+                    .forward(app, false);
+            } else if args.iter().any(|a| a == "--toggle-transcription") {
                 signal_handle::send_transcription_input(app, "transcribe", "CLI");
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, "transcribe_with_post_process", "CLI");
@@ -943,6 +1015,7 @@ pub fn run(cli_args: CliArgs) {
         .plugin(system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_macos_permissions::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -951,8 +1024,18 @@ pub fn run(cli_args: CliArgs) {
             Some(vec![]),
         ))
         .manage(cli_args.clone())
+        .manage(signal_handle::TranscriptionKeyBridge::new(
+            cli_args.transcription_press,
+        ))
         .manage(notices::NoticeStore::default())
         .setup(move |app| {
+            // The single-instance plugin already forwarded this release if
+            // Handy was running. A standalone key-up must not create windows,
+            // open the microphone, or leave a new background instance alive.
+            if cli_args.transcription_release {
+                app.handle().exit(0);
+                return Ok(());
+            }
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, HANDY_KEEP_VULKAN_IMPLICIT_LAYERS={}",
@@ -1152,6 +1235,12 @@ pub fn run(cli_args: CliArgs) {
                     "CLI",
                 );
             }
+            // The initial --transcription-press is already first in this queue.
+            // Release edges can arrive during startup through single-instance
+            // IPC, so replay only now, after all capture dependencies exist.
+            app_handle
+                .state::<signal_handle::TranscriptionKeyBridge>()
+                .activate(&app_handle);
 
             Ok(())
         })

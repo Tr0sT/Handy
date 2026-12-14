@@ -22,6 +22,22 @@ pub struct CliArgs {
     #[arg(long)]
     pub toggle_post_process: bool,
 
+    /// Forward a transcription shortcut press (for compositor bindings).
+    /// Uses the selected shortcut behavior and starts Handy hidden if needed.
+    #[arg(long, conflicts_with_all = [
+        "transcription_release", "toggle_transcription", "toggle_post_process",
+        "cancel", "transcribe_file", "list_devices", "list_models"
+    ])]
+    pub transcription_press: bool,
+
+    /// Forward the matching transcription shortcut release. Does nothing if
+    /// Handy is not running. Pair with --transcription-press; disable key repeat.
+    #[arg(long, conflicts_with_all = [
+        "transcription_press", "toggle_transcription", "toggle_post_process",
+        "cancel", "transcribe_file", "list_devices", "list_models"
+    ])]
+    pub transcription_release: bool,
+
     /// Cancel the current operation (sent to the running instance; does
     /// nothing if Handy isn't running yet)
     #[arg(long)]
@@ -64,4 +80,75 @@ pub struct CliArgs {
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,
+}
+
+impl CliArgs {
+    /// Shortcut launches must preserve focus in the application being dictated
+    /// into. This is a runtime override, never a persisted preference.
+    pub(crate) fn starts_hidden(&self) -> bool {
+        self.start_hidden || self.transcription_press
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compositor_press_starts_hidden_without_changing_explicit_startup_flag() {
+        let args = CliArgs::try_parse_from(["handy", "--transcription-press"]).unwrap();
+        assert!(args.transcription_press);
+        assert!(!args.transcription_release);
+        assert!(!args.start_hidden);
+        assert!(args.starts_hidden());
+    }
+
+    #[test]
+    fn release_is_distinct_from_a_start_or_toggle() {
+        let args = CliArgs::try_parse_from(["handy", "--transcription-release"]).unwrap();
+        assert!(args.transcription_release);
+        assert!(!args.transcription_press);
+        assert!(!args.toggle_transcription);
+        assert!(!args.starts_hidden());
+    }
+
+    #[test]
+    fn compositor_edges_cannot_be_combined_with_other_remote_or_headless_actions() {
+        for edge in ["--transcription-press", "--transcription-release"] {
+            for other in [
+                "--toggle-transcription",
+                "--toggle-post-process",
+                "--cancel",
+                "--list-devices",
+                "--list-models",
+            ] {
+                assert!(CliArgs::try_parse_from(["handy", edge, other]).is_err());
+            }
+            assert!(
+                CliArgs::try_parse_from(["handy", edge, "--transcribe-file", "take.wav"]).is_err()
+            );
+        }
+        assert!(CliArgs::try_parse_from([
+            "handy",
+            "--transcription-press",
+            "--transcription-release"
+        ])
+        .is_err());
+    }
+
+    #[test]
+    fn legacy_toggle_and_startup_flags_keep_their_meaning() {
+        let args = CliArgs::try_parse_from(["handy", "--toggle-transcription"]).unwrap();
+        assert!(args.toggle_transcription);
+        assert!(!args.starts_hidden());
+        let args = CliArgs::try_parse_from([
+            "handy",
+            "--transcription-press",
+            "--start-hidden",
+            "--no-tray",
+        ])
+        .unwrap();
+        assert!(args.starts_hidden());
+        assert!(args.no_tray);
+    }
 }
